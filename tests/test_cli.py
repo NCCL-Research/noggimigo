@@ -54,8 +54,9 @@ def test_cli_can_speak_without_changing_visible_text(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "Speech enabled (Kokoro voice: af_sarah)." in output
     assert "Noggimigo tutor" in output
+    assert "Hello! I'm Noggimigo." not in output
     assert instances
-    assert "Hello! I'm Noggimigo." in instances[0].messages
+    assert instances[0].messages[0].startswith("Hello! I'm Noggimigo.")
 
 
 def test_cli_rejects_unknown_lesson(capsys):
