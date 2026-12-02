@@ -25,7 +25,7 @@ class OllamaLocalTutor:
         *,
         base_url: str = DEFAULT_BASE_URL,
         timeout: float = DEFAULT_TIMEOUT,
-        max_new_tokens: int = 180,
+        max_new_tokens: int = 96,
         opener: Optional[Callable[..., Any]] = None,
     ) -> None:
         if not isinstance(model, str) or not model.strip():

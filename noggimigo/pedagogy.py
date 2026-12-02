@@ -213,10 +213,10 @@ def validate_suggestion(
 
     if not isinstance(message, str) or not message.strip():
         raise PedagogicalValidationError("student_facing_message must be a non-empty string.")
-    if len(message) > 400:
-        raise PedagogicalValidationError("student_facing_message exceeds 400 characters.")
-    if len(message.split()) > 40:
-        raise PedagogicalValidationError("student_facing_message exceeds 40 words.")
+    if len(message) > 280:
+        raise PedagogicalValidationError("student_facing_message exceeds 280 characters.")
+    if len(message.split()) > 45:
+        raise PedagogicalValidationError("student_facing_message exceeds 45 words.")
     if _has_control_characters(message):
         raise PedagogicalValidationError("student_facing_message contains control characters.")
     if message.count("?") > 1:
