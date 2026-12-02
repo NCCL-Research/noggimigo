@@ -215,6 +215,8 @@ def validate_suggestion(
         raise PedagogicalValidationError("student_facing_message must be a non-empty string.")
     if len(message) > 400:
         raise PedagogicalValidationError("student_facing_message exceeds 400 characters.")
+    if len(message.split()) > 40:
+        raise PedagogicalValidationError("student_facing_message exceeds 40 words.")
     if _has_control_characters(message):
         raise PedagogicalValidationError("student_facing_message contains control characters.")
     if message.count("?") > 1:
