@@ -101,12 +101,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             say("Let's start again.")
             continue
 
-        result = (
-            session.request_hint()
-            if answer.lower() in {"hint", "help", "?"}
-            else session.submit(answer)
-        )
-
+        result = session.handle_message(answer)
         message = result.get("model_message") or result["feedback"]
         print(message)
         say(message)
