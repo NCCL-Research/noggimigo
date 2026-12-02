@@ -12,6 +12,9 @@ from noggimigo.session import NoggimigoSession
         ("Why do we subtract?", Intent.QUESTION),
         ("Explain this another way", Intent.EXPLANATION_REQUEST),
         ("1/4", Intent.ANSWER_SUBMISSION),
+        ("hint", Intent.HINT_REQUEST),
+        ("help", Intent.HINT_REQUEST),
+        ("?", Intent.HINT_REQUEST),
         ("", Intent.UNCERTAIN),
     ],
 )
