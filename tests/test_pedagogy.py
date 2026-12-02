@@ -33,16 +33,22 @@ def test_invalid_messages_are_rejected(message):
         validate(suggestion(student_facing_message=message))
 
 
-def test_model_message_over_40_words_is_rejected():
-    message = " ".join(["Consider"] * 41) + "."
-    with pytest.raises(PedagogicalValidationError, match="40 words"):
+def test_model_message_over_45_words_is_rejected():
+    message = " ".join(["Consider"] * 46) + "."
+    with pytest.raises(PedagogicalValidationError, match="45 words"):
         validate(suggestion(student_facing_message=message))
 
 
-def test_model_message_at_40_words_is_accepted():
-    message = " ".join(["Consider"] * 39) + " this?"
-    assert len(message.split()) == 40
+def test_model_message_at_45_words_is_accepted():
+    message = " ".join(["Consider"] * 44) + " this?"
+    assert len(message.split()) == 45
     assert validate(suggestion(student_facing_message=message))
+
+
+def test_model_message_over_280_characters_is_rejected():
+    message = "Try this step. " + ("Consider " * 30)
+    with pytest.raises(PedagogicalValidationError, match="280 characters"):
+        validate(suggestion(student_facing_message=message))
 
 @pytest.mark.parametrize("action,status", [("GIVE_SMALL_HINT", "CORRECT"), ("ACKNOWLEDGE_AND_CONTINUE", "INCORRECT"), ("NOPE", "INCORRECT"), (None, "INCORRECT"), ([], "INCORRECT")])
 def test_incompatible_or_unsupported_actions_are_rejected(action, status):
