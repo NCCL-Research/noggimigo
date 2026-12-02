@@ -345,3 +345,30 @@ def test_E5b_system_prompt_forbids_trait_inference():
     system = next(m["content"] for m in messages if m["role"] == "system")
     assert "disability" in system.lower()
     assert "never infer" in system.lower()
+
+def test_E6_system_prompt_requires_response_grounded_tutoring():
+    messages = build_messages(
+        "Solve 2x + 4 = 10.",
+        "I subtracted 4 and got 2x = 6.",
+        deterministic_feedback="Correct first step. Now divide both sides by 2.",
+    )
+    system = next(m["content"] for m in messages if m["role"] == "system")
+    user = next(m["content"] for m in messages if m["role"] == "user")
+    assert "Ground your turn in the learner's actual response" in system
+    assert "do not invent their reasoning" in system
+    assert "Do not diagnose a misconception unless the response provides evidence" in system
+    assert "I subtracted 4 and got 2x = 6." in user
+    assert "Correct first step. Now divide both sides by 2." in user
+
+
+def test_E7_final_answer_only_must_not_be_treated_as_evidence_of_reasoning():
+    messages = build_messages(
+        "Solve 2x + 4 = 10.",
+        "3",
+        deterministic_feedback="Correct. Now let’s take the next step.",
+    )
+    system = next(m["content"] for m in messages if m["role"] == "system")
+    user = next(m["content"] for m in messages if m["role"] == "user")
+    assert "if they provide only a final answer, do not invent their reasoning" in system
+    assert "Learner response:" in user
+    assert "\n3" in user
