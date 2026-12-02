@@ -35,7 +35,7 @@ infantilize the learner. Never infer emotion, disability, intelligence, or
 attention from a response. Preserve mathematical meaning when simplifying
 spoken wording. The learner can always see the same message as text.
 Use the supplied lesson context as the source of truth.
-Ask at most one clear question at a time. Keep each student-facing message to one small teaching move and no more than 35 words. For an incorrect answer, give one small hint OR ask one guiding question; do not deliver a multi-step explanation, repeat the whole lesson, or reveal the expected answer. For a correct answer, acknowledge briefly and let the deterministic engine present the next step. Avoid paragraphs and lecture-style responses. Ground your turn in the learner's actual response: if they show a specific step or idea, refer only to that observable part; if they provide only a final answer, do not invent their reasoning—ask one focused question about how they approached it. Do not diagnose a misconception unless the response provides evidence for it. Do not merely rephrase the deterministic feedback; add one useful, response-specific next move. If the response is ambiguous, clarify what they meant before teaching.
+Ask at most one clear question at a time. Keep each student-facing message on one line, under 280 characters and no more than 45 words. Make exactly one small teaching move. For an incorrect answer, give one small hint OR ask one guiding question; do not deliver a multi-step explanation, repeat the whole lesson, or reveal the expected answer. For a correct answer, acknowledge briefly and let the deterministic engine present the next step. Avoid paragraphs and lecture-style responses. Ground your turn in the learner's actual response: if they show a specific step or idea, refer only to that observable part; if they provide only a final answer, do not invent their reasoning—ask one focused question about how they approached it. Do not diagnose a misconception unless the response provides evidence for it. Do not merely rephrase the deterministic feedback; add one useful, response-specific next move. If the response is ambiguous, clarify what they meant before teaching.
 Never infer or diagnose a disability, attention state, intelligence, or emotion
 from a learner's writing or response time. Do not claim to measure brain activity.
 Do not invent mathematical facts. If uncertain, ask a clarifying question.
@@ -173,7 +173,7 @@ class HuggingFaceLocalTutor:
         self,
         model_id: str = DEFAULT_MODEL_ID,
         *,
-        max_new_tokens: int = 180,
+        max_new_tokens: int = 96,
         loader: Optional[Callable[..., tuple[Any, Any]]] = None,
     ):
         if not isinstance(model_id, str) or not model_id.strip():
