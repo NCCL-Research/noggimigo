@@ -6,6 +6,7 @@ from typing import Any
 
 from .answer_verifier import verify_answer
 from .curriculum import CURRICULUM
+from .intent import Intent, IntentRecognizer
 from .mastery import MasteryTracker
 from .pedagogy import PedagogicalValidationError, validate_suggestion
 from .think import build_teaching_plan
@@ -28,6 +29,7 @@ class NoggimigoSession:
         self.model = model
         self.preferences = preferences or TeachingPreferences()
         self.history_limit = history_limit
+        self.intent_recognizer = IntentRecognizer()
         self.reset(lesson_id)
 
     def reset(self, lesson_id: str | None = None) -> dict[str, Any]:
@@ -83,6 +85,58 @@ class NoggimigoSession:
         result = {"status": "HINT_REQUESTED", "feedback": node["hint"], "advanced": False, "progress": self.current_prompt()["progress"]}
         result["teaching_plan"] = self._teaching_plan("HINT_REQUESTED", node, result["feedback"])
         self._record({"type": "hint", **result})
+        return result
+
+    def handle_message(self, message: str) -> dict[str, Any]:
+        """Route learner text without grading requests for help as submitted answers.
+
+        This is a conservative interaction router. Only ANSWER_SUBMISSION reaches
+        the answer verifier; support requests leave lesson progression and mastery
+        untouched. Call submit() directly when the caller already has a verified
+        answer-entry interaction.
+        """
+        intent_result = self.intent_recognizer.classify(message)
+        intent = intent_result.intent
+
+        if intent is Intent.ANSWER_SUBMISSION:
+            result = self.submit(message)
+            result["intent"] = intent_result.to_dict()
+            return result
+
+        if intent is Intent.HINT_REQUEST:
+            result = self.request_hint()
+            result["intent"] = intent_result.to_dict()
+            return result
+
+        if self.complete:
+            return {
+                "status": "COMPLETE",
+                "feedback": "This lesson is already complete.",
+                "advanced": False,
+                "intent": intent_result.to_dict(),
+            }
+
+        support_prompts = {
+            Intent.QUESTION: "What would you like me to clarify about this step?",
+            Intent.CONFUSION: "Which part feels unclear: what the question is asking, or how to start?",
+            Intent.EXPLANATION_REQUEST: self.lesson["nodes"][self.index]["hint"],
+            Intent.UNCERTAIN: "Are you submitting an answer, asking for a hint, or asking a question?",
+        }
+        feedback = support_prompts[intent]
+        result = {
+            "status": "SUPPORT_REQUESTED",
+            "feedback": feedback,
+            "advanced": False,
+            "completed": False,
+            "next_prompt": self.current_prompt(),
+            "mastery": self.mastery_snapshot(),
+            "intent": intent_result.to_dict(),
+        }
+        self._record({
+            "type": "support_request",
+            "intent": intent.value,
+            "message": intent_result.normalized_text,
+        })
         return result
 
     def submit(self, answer: str) -> dict[str, Any]:
