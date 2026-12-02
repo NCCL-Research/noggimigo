@@ -371,4 +371,4 @@ def test_E7_final_answer_only_must_not_be_treated_as_evidence_of_reasoning():
     user = next(m["content"] for m in messages if m["role"] == "user")
     assert "if they provide only a final answer, do not invent their reasoning" in system
     assert "Learner response:" in user
-    assert "\\n3" in user
+    assert "\n3" in user
