@@ -27,7 +27,7 @@ def test_missing_or_invalid_top_level_structure_is_rejected(bad):
     with pytest.raises(PedagogicalValidationError):
         validate(bad)
 
-@pytest.mark.parametrize("message", ["", "   ", "x" * 401, "Try\x00this", "First? Second?"])
+@pytest.mark.parametrize("message", ["", "   ", "x" * 281, "Try\x00this", "First? Second?", "First line.\nSecond line."])
 def test_invalid_messages_are_rejected(message):
     with pytest.raises(PedagogicalValidationError):
         validate(suggestion(student_facing_message=message))
