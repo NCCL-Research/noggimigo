@@ -1,0 +1,12 @@
+{"case_id":"NGM003-MATH-001","condition":"answer_only","expected_label":"inverse_operation_error","prediction":"unknown","correct":false,"abstain":true,"parse_error":null}
+{"case_id":"NGM003-MATH-002","condition":"answer_only","expected_label":"sign_preservation_error","prediction":"unknown","correct":false,"abstain":true,"parse_error":null}
+{"case_id":"NGM003-MATH-003","condition":"answer_only","expected_label":"correct_reasoning","prediction":"correct_reasoning","correct":true,"abstain":false,"parse_error":null}
+{"case_id":"NGM003-MATH-004","condition":"answer_only","expected_label":"inverse_operation_error","prediction":"unknown","correct":false,"abstain":true,"parse_error":null}
+{"case_id":"NGM003-MATH-005","condition":"answer_only","expected_label":"correct_reasoning","prediction":"correct_reasoning","correct":true,"abstain":false,"parse_error":null}
+{"case_id":"NGM003-MATH-006","condition":"answer_only","expected_label":"shaded_unshaded_confusion","prediction":"unknown","correct":false,"abstain":true,"parse_error":null}
+{"case_id":"NGM003-MATH-007","condition":"answer_only","expected_label":"correct_reasoning","prediction":"correct_reasoning","correct":true,"abstain":false,"parse_error":null}
+{"case_id":"NGM003-MATH-008","condition":"answer_only","expected_label":"componentwise_fraction_addition","prediction":"unknown","correct":false,"abstain":true,"parse_error":null}
+{"case_id":"NGM003-MATH-009","condition":"answer_only","expected_label":"denominator_as_quantity_error","prediction":"unknown","correct":false,"abstain":true,"parse_error":null}
+{"case_id":"NGM003-MATH-010","condition":"answer_only","expected_label":"correct_reasoning","prediction":"correct_reasoning","correct":true,"abstain":false,"parse_error":null}
+{"case_id":"NGM003-MATH-011","condition":"answer_only","expected_label":"operation_order_error","prediction":"unknown","correct":false,"abstain":true,"parse_error":null}
+{"case_id":"NGM003-MATH-012","condition":"answer_only","expected_label":"insufficient_reasoning","prediction":"correct_reasoning","correct":false,"abstain":false,"parse_error":null}
