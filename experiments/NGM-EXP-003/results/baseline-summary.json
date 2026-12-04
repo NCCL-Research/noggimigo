@@ -1,0 +1,18 @@
+{
+  "execution": "baseline algorithm evaluated in Python during this session; the committed runner was not invoked from a local repository checkout",
+  "created_at": "2026-12-04",
+  "model": null,
+  "dataset_n": 12,
+  "synthetic_data": true,
+  "conditions": {
+    "answer_only": {
+      "n": 12,
+      "exact_matches": 4,
+      "accuracy": 0.3333333333333333,
+      "abstentions": 7,
+      "parse_failures": 0,
+      "false_positive_correct_reasoning": 1
+    }
+  },
+  "raw_predictions": "baseline-predictions.jsonl"
+}
