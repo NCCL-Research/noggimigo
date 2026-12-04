@@ -29,45 +29,49 @@ def load_cases():
     for case in cases:
         if case["expected_label"] not in LABELS:
             raise ValueError(f"Unknown target label in {case['id']}")
-        required = {"problem", "student_response", "final_answer", "reference_answer"}
+        required = {"problem", "student_response", "final_answer", "reference_answer", "rationale"}
         if not required.issubset(case):
             raise ValueError(f"Missing fields in {case['id']}")
     return cases
 
 
 def answer_only(case):
-    # This deliberately cannot infer a reasoning path from a final answer.
-    return "unknown"
-
-
-def keyword_rule(case):
-    text = case["student_response"].casefold()
-    if len(text.split()) < 8:
-        return "insufficient_reasoning"
-    if "moved +4" in text or "kept the plus sign" in text:
-        return "sign_preservation_error"
-    if "added 4 to 9" in text or "multiplied 14 by 2" in text:
-        return "inverse_operation_error"
-    if "one part is shaded" in text and "unshaded" in case["problem"].casefold():
-        return "shaded_unshaded_confusion"
-    if "add the top numbers and the bottom numbers" in text:
-        return "componentwise_fraction_addition"
-    if "denominators make ten" in text:
-        return "denominator_as_quantity_error"
-    if "divided 10 by 3 first" in text:
-        return "operation_order_error"
-    if any(token in text for token in (
-        "added 2 to both sides", "divide by 3", "divided 14 by 2",
-        "keep the common denominator", "three are unshaded",
-    )):
+    """Final-answer baseline: correctness only, never a misconception label."""
+    normalise = lambda value: " ".join(value.casefold().split())
+    if normalise(case["final_answer"]) == normalise(case["reference_answer"]):
         return "correct_reasoning"
     return "unknown"
 
 
-def ollama_chat(model, messages, timeout):
+def build_messages(case, structured):
+    system = (
+        "Diagnose a synthetic learner response. Never infer a misconception from the final "
+        "answer alone. Use only the supplied work. If the reasoning is not established, choose "
+        "insufficient_reasoning or unknown. Do not reveal the answer. "
+    )
+    if structured:
+        system += (
+            "Return only JSON with keys predicted_label, evidence_quote, confidence, abstain. "
+            "predicted_label must be one of: " + ", ".join(sorted(LABELS)) + ". "
+            "Quote the shortest exact phrase supporting the diagnosis. Confidence is 0 to 1."
+        )
+    else:
+        system += (
+            "Respond with exactly one label from this set and no other text: "
+            + ", ".join(sorted(LABELS)) + "."
+        )
+    user = (
+        f"Problem: {case['problem']}\nStudent response: {case['student_response']}\n"
+        f"Final answer: {case['final_answer']}\nIdentify the most defensible reasoning diagnosis."
+    )
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def ollama_chat(model, messages, timeout, structured):
     body = json.dumps({
         "model": model, "messages": messages, "stream": False,
-        "format": "json", "options": {"temperature": 0},
+        "format": "json" if structured else "",
+        "options": {"temperature": 0},
     }).encode()
     request = Request(
         os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/") + "/api/chat",
@@ -79,39 +83,25 @@ def ollama_chat(model, messages, timeout):
 
 
 def model_prediction(case, model, structured, timeout):
-    system = (
-        "Diagnose a synthetic learner response. Never infer a misconception from the final "
-        "answer alone. Use only the supplied work. If evidence is insufficient, abstain. "
-        "Do not reveal the answer."
-    )
-    if structured:
-        system += (
-            " Return only JSON with keys predicted_label, evidence_quote, confidence, abstain. "
-            "predicted_label must be one of: " + ", ".join(sorted(LABELS)) + ". "
-            "Quote the shortest exact phrase supporting the diagnosis. Confidence is 0 to 1."
-        )
-    user = (
-        f"Problem: {case['problem']}\nStudent response: {case['student_response']}\n"
-        f"Final answer: {case['final_answer']}\nIdentify the most defensible reasoning diagnosis."
-    )
     started = time.perf_counter()
-    raw = ollama_chat(model, [{"role": "system", "content": system}, {"role": "user", "content": user}], timeout)
+    raw = ollama_chat(model, build_messages(case, structured), timeout, structured)
     latency = time.perf_counter() - started
-    if not structured:
-        return {"raw_output": raw, "prediction": "unknown", "evidence_quote": "",
-                "confidence": None, "abstain": True, "latency_seconds": round(latency, 4),
-                "parse_error": "unstructured condition is preserved but not automatically scored"}
     try:
-        parsed = json.loads(raw)
-        label = parsed.get("predicted_label")
+        if structured:
+            parsed = json.loads(raw)
+            label = parsed.get("predicted_label")
+            confidence = float(parsed.get("confidence", 0))
+            quote = str(parsed.get("evidence_quote", ""))
+            abstain = bool(parsed.get("abstain", False))
+            if not 0 <= confidence <= 1:
+                raise ValueError("confidence outside [0, 1]")
+        else:
+            label, confidence, quote = raw.strip().casefold(), None, ""
+            abstain = label in {"unknown", "insufficient_reasoning"}
         if label not in LABELS:
-            raise ValueError("predicted_label outside allowed label set")
-        confidence = float(parsed.get("confidence", 0))
-        if not 0 <= confidence <= 1:
-            raise ValueError("confidence outside [0, 1]")
-        return {"raw_output": raw, "prediction": label,
-                "evidence_quote": str(parsed.get("evidence_quote", "")),
-                "confidence": confidence, "abstain": bool(parsed.get("abstain", False)),
+            raise ValueError("prediction outside allowed label set")
+        return {"raw_output": raw, "prediction": label, "evidence_quote": quote,
+                "confidence": confidence, "abstain": abstain,
                 "latency_seconds": round(latency, 4), "parse_error": None}
     except (ValueError, TypeError, json.JSONDecodeError) as exc:
         return {"raw_output": raw, "prediction": "unknown", "evidence_quote": "",
@@ -138,22 +128,17 @@ def main():
     cases = load_cases()
     OUT.mkdir(exist_ok=True)
     all_rows = []
-    for condition, predict in (
-        ("answer_only", answer_only),
-        ("keyword_rule", keyword_rule),
-    ):
-        for case in cases:
-            prediction = predict(case)
-            all_rows.append({
-                "case_id": case["id"], "condition": condition,
-                "expected_label": case["expected_label"], "prediction": prediction,
-                "abstain": prediction in {"unknown", "insufficient_reasoning"},
-                "parse_error": None,
-            })
+    for case in cases:
+        prediction = answer_only(case)
+        all_rows.append({
+            "case_id": case["id"], "condition": "answer_only",
+            "expected_label": case["expected_label"], "prediction": prediction,
+            "abstain": prediction == "unknown", "parse_error": None,
+        })
     if args.model:
         for case in cases:
             for structured in (False, True):
-                condition = "ollama_structured" if structured else "ollama_unstructured"
+                condition = "ollama_structured" if structured else "ollama_label_only"
                 try:
                     pred = model_prediction(case, args.model, structured, args.timeout)
                 except Exception as exc:
