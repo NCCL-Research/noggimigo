@@ -68,14 +68,15 @@ def build_messages(case, structured):
 
 
 def ollama_chat(model, messages, timeout, structured):
-    body = json.dumps({
+    body = {
         "model": model, "messages": messages, "stream": False,
-        "format": "json" if structured else "",
         "options": {"temperature": 0},
-    }).encode()
+    }
+    if structured:
+        body["format"] = "json"
     request = Request(
         os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/") + "/api/chat",
-        data=body, headers={"Content-Type": "application/json"}, method="POST",
+        data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}, method="POST",
     )
     with urlopen(request, timeout=timeout) as response:
         payload = json.loads(response.read().decode("utf-8"))
