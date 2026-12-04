@@ -26,13 +26,21 @@ def test_same_final_answer_can_have_different_reasoning_labels():
     }
 
 
-def test_hidden_rationales_and_labels_are_not_in_learner_prompt():
+def test_hidden_rationales_and_labels_are_not_in_diagnostic_learner_prompt():
     case = RUNNER.load_cases()[0]
     for structured in (False, True):
         messages = RUNNER.build_messages(case, structured)
         learner_prompt = messages[1]["content"]
         assert case["rationale"] not in learner_prompt
         assert case["expected_label"] not in learner_prompt
+
+
+def test_ordinary_condition_uses_existing_noggimigo_tutor_prompt():
+    case = RUNNER.load_cases()[0]
+    messages = RUNNER.build_ordinary_messages(case)
+    assert messages[0]["content"] == RUNNER.SYSTEM_PROMPT
+    assert case["rationale"] not in str(messages)
+    assert case["expected_label"] not in messages[1]["content"]
 
 
 def test_answer_only_baseline_cannot_diagnose_wrong_answer():
