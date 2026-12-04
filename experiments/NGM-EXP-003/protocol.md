@@ -1,13 +1,13 @@
 # NGM-EXP-003 — Misconception localization pilot
 
-**Status:** Benchmark and runner implementation; model execution pending local Ollama access.
+**Status:** Benchmark and runner implemented; model execution pending local Ollama access.
 **Data:** 12 synthetic, manually authored mathematics responses. No real student data.
 
 ## Research question
 Can Noggimigo distinguish reasoning paths that produce the same final answer, and abstain when the response does not contain enough evidence?
 
 ## Exploratory hypotheses
-- H1: Evidence-structured prompting will produce more exact misconception-label matches than a final-answer-only baseline.
+- H1: Evidence-structured prompting will produce more exact misconception-label matches than a label-only diagnostic prompt.
 - H2: The model will distinguish the two x = 13 responses because their stated reasoning differs.
 - H3: The model will identify a correct answer with no working as insufficient evidence rather than claiming a verified reasoning path.
 
@@ -16,21 +16,22 @@ These are pilot hypotheses, not confirmatory claims.
 ## Design
 - Unit: one synthetic response to one mathematics problem.
 - Sample: 12 authored cases, deliberately balanced for diagnostic contrasts rather than population representativeness.
-- Input: problem statement, full student response, and extracted final answer.
-- Hidden target: expected_label and rationale in the dataset; neither is included in model prompts.
-- Conditions: answer-only baseline; keyword-rule baseline; local Ollama with unstructured diagnostic prompt; local Ollama with structured evidence-grounded prompt.
+- Input: problem statement, full learner response, and extracted final answer.
+- Hidden target: expected_label and rationale; neither is included in model prompts.
+- Conditions: (1) final-answer-only correctness baseline; (2) local Ollama with a label-only diagnostic prompt; (3) the same local Ollama model with structured evidence-grounded output.
 - Primary outcome: exact label accuracy over all 12 items.
-- Secondary outcomes: accuracy on same-final-answer contrasts, abstention on insufficient-evidence cases, valid JSON rate, evidence-quote presence, and latency.
+- Secondary outcomes: accuracy on same-final-answer contrasts, abstention on insufficient-evidence cases, valid output rate, evidence-quote presence, and latency.
 - Controlled variables: dataset, model tag, temperature (0), and runner version.
 - Independent variable: diagnostic condition.
 - Dependent variables: predicted label, abstention, evidence quote, parse success, and latency.
-- Known confounds: small hand-authored dataset; narrow mathematics domain; simple keyword baseline; overlapping labels; local model quantization/runtime.
+- Known confounds: small hand-authored dataset; narrow mathematics domain; label boundaries may overlap; local model quantization/runtime may affect output.
 - Sample-size justification: implementation pilot to expose pipeline defects and case-level failure modes, not estimate general tutoring accuracy or support inferential statistics.
+
+## Baseline
+The answer-only baseline compares the final answer with the reference answer. It predicts correct_reasoning when the strings match and unknown otherwise. This intentionally tests the limitation of answer correctness: a correct final answer does not establish a correct reasoning path.
 
 ## Label set
 correct_reasoning; inverse_operation_error; sign_preservation_error; shaded_unshaded_confusion; componentwise_fraction_addition; denominator_as_quantity_error; operation_order_error; insufficient_reasoning; unknown.
-
-The model must use unknown when the supplied work does not support a specific diagnosis. insufficient_reasoning means no explanatory work is supplied; it is not a misconception.
 
 ## Execution
 From the repository root:
@@ -38,12 +39,12 @@ From the repository root:
     python experiments/NGM-EXP-003/run.py --baseline-only
     python experiments/NGM-EXP-003/run.py --model llama3.2:latest
 
-The first command evaluates transparent baselines. The second additionally queries local Ollama at http://localhost:11434. Raw response text, parsed predictions, errors, timestamps, model tag, and latency are saved under outputs/.
+The first command evaluates the answer-only baseline. The second additionally queries local Ollama at http://localhost:11434. Raw model text, parsed predictions, errors, timestamps, model tag, and latency are saved under outputs/.
 
 Do not edit held-out cases after inspecting model outputs. Do not train or tune on this dataset.
 
 ## Analysis and integrity
-Report each condition separately with denominators. Include case-level errors and inspect the same-final-answer contrasts. Do not treat synthetic cases as independent students. No p-values or classroom-effectiveness claims are warranted.
+Report each condition separately with denominators. Include case-level errors and inspect the same-final-answer contrast. Do not treat synthetic cases as independent learners. No p-values or classroom-effectiveness claims are warranted.
 
 ## Current result status
 No model outputs or model metrics are claimed in this commit. Baseline-only and Ollama results must be generated by running the script. Runtime execution is not available through the GitHub repository connection.
