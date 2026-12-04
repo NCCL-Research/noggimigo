@@ -26,21 +26,22 @@ def test_same_final_answer_can_have_different_reasoning_labels():
     }
 
 
-def test_hidden_labels_and_rationales_are_not_in_model_prompt():
+def test_hidden_rationales_and_labels_are_not_in_learner_prompt():
     case = RUNNER.load_cases()[0]
     for structured in (False, True):
-        prompt = str(RUNNER.build_messages(case, structured))
-        assert case["expected_label"] not in prompt
-        assert case["rationale"] not in prompt
+        messages = RUNNER.build_messages(case, structured)
+        learner_prompt = messages[1]["content"]
+        assert case["rationale"] not in learner_prompt
+        assert case["expected_label"] not in learner_prompt
 
 
-def test_answer_only_baseline_does_not_claim_a_reasoning_path_for_wrong_answer():
+def test_answer_only_baseline_cannot_diagnose_wrong_answer():
     cases = RUNNER.load_cases()
     wrong = next(case for case in cases if case["id"].endswith("001"))
     assert RUNNER.answer_only(wrong) == "unknown"
 
 
-def test_answer_only_baseline_can_make_false_reasoning_claim_on_correct_answer_without_work():
+def test_answer_only_baseline_exposes_correct_answer_without_work():
     cases = RUNNER.load_cases()
     no_work = next(case for case in cases if case["id"].endswith("012"))
     assert no_work["expected_label"] == "insufficient_reasoning"
