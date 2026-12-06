@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-from noggimigo.hf_provider import SYSTEM_PROMPT, build_messages as build_tutor_messages
+from noggimigo.hf_provider import build_messages as build_tutor_messages
 from noggimigo.hf_provider import parse_model_output
 
 ROOT = Path(__file__).resolve().parent
@@ -117,12 +117,25 @@ def model_prediction(case, model, structured, timeout):
     try:
         if structured:
             parsed = json.loads(raw)
+            if not isinstance(parsed, dict):
+                raise ValueError("structured output must be a JSON object")
             label = parsed.get("predicted_label")
-            confidence = float(parsed.get("confidence", 0))
-            quote = str(parsed.get("evidence_quote", ""))
-            abstain = bool(parsed.get("abstain", False))
+            raw_confidence = parsed.get("confidence")
+            quote = parsed.get("evidence_quote")
+            abstain = parsed.get("abstain")
+            if not isinstance(label, str):
+                raise ValueError("predicted_label must be a string")
+            if isinstance(raw_confidence, bool) or not isinstance(raw_confidence, (int, float)):
+                raise ValueError("confidence must be a number")
+            confidence = float(raw_confidence)
             if not 0 <= confidence <= 1:
                 raise ValueError("confidence outside [0, 1]")
+            if not isinstance(quote, str):
+                raise ValueError("evidence_quote must be a string")
+            if quote and quote not in case["student_response"]:
+                raise ValueError("evidence_quote must be an exact substring of the student response")
+            if not isinstance(abstain, bool):
+                raise ValueError("abstain must be a boolean")
         else:
             label, confidence, quote = raw.strip().casefold(), None, ""
             abstain = label in {"unknown", "insufficient_reasoning"}
