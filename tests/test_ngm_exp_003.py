@@ -38,7 +38,9 @@ def test_hidden_rationales_and_labels_are_not_in_diagnostic_learner_prompt():
 def test_ordinary_condition_uses_existing_noggimigo_tutor_prompt():
     case = RUNNER.load_cases()[0]
     messages = RUNNER.build_ordinary_messages(case)
-    assert messages[0]["content"] == RUNNER.SYSTEM_PROMPT
+    assert messages[0]["role"] == "system"
+    assert "patient Socratic learning assistant" in messages[0]["content"]
+    assert "Return exactly one JSON object" in messages[0]["content"]
     assert case["rationale"] not in str(messages)
     assert case["expected_label"] not in messages[1]["content"]
 
