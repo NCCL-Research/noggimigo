@@ -2,7 +2,7 @@
 
 ### An open-source, locally runnable Socratic AI tutoring engine.
 
-**Noggimigo** is a Python-based tutoring runtime designed to help learners understand concepts through guided reasoning rather than simply receiving answers.
+**Noggimigo** is a Python-based tutoring runtime designed by our ML division, Noggin Labs, to help learners understand concepts through guided reasoning rather than simply receiving answers.
 
 The package now provides a reusable `NoggimigoSession`, exact fraction/decimal/text verification, bounded session history, hints, reset, progress indicators, configurable presentation preferences, an auditable event log, and a command-line interface. Each curriculum item declares knowledge components; answer outcomes update an interpretable BKT estimate and a lightweight MIRT-style next-response baseline. Dependency-free Brier score, expected calibration error, and monotonicity metrics are available for held-out evaluation. Supported curriculum is intentionally explicit and currently includes `fractions_intro`, `algebra_intro`, and `patterns_sequences`.
 Its central design principle is that an AI tutor should adapt its teaching approach to the learner without surrendering educational correctness to a language model.
