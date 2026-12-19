@@ -221,11 +221,11 @@ class HuggingFaceLocalTutor:
             try:
                 import torch
                 from transformers import AutoModelForCausalLM, AutoTokenizer
-        except ImportError as exc:
-            raise RuntimeError(
-                "Local model dependencies are missing. Install the optional "
-                "Hugging Face dependencies before using this provider."
-            ) from exc
+            except ImportError as exc:
+                raise RuntimeError(
+                    "Local model dependencies are missing. Install the optional "
+                    "Hugging Face dependencies before using this provider."
+                ) from exc
 
             self._tokenizer = AutoTokenizer.from_pretrained(self.model_id)
             base_model = AutoModelForCausalLM.from_pretrained(
