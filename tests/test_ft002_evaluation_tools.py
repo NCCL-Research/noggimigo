@@ -100,8 +100,29 @@ def test_human_approved_case_can_enter_formal_runner(tmp_path):
         "prompt": "Teach me fractions.",
         "learner_response": "",
         "review_status": "human_author_approved",
+        "reviewer_count": 1,
     }
     path = tmp_path / "approved.jsonl"
     path.write_text(json.dumps(case) + "\n", encoding="utf-8")
 
     assert len(RUNNER["read_cases"](path)) == 1
+
+
+
+def test_independent_review_status_requires_two_reviewers(tmp_path):
+    import json
+    import pytest
+
+    case = {
+        "id": "not-independent-yet",
+        "category": "socratic_initiation",
+        "prompt": "Teach me fractions.",
+        "learner_response": "",
+        "review_status": "independently_reviewed",
+        "reviewer_count": 1,
+    }
+    path = tmp_path / "one-reviewer.jsonl"
+    path.write_text(json.dumps(case) + "\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="not human-approved"):
+        RUNNER["read_cases"](path)
