@@ -24,7 +24,7 @@ or cloud compute is started by the runner.
 - `run_comparison.py`: local inference runner; stores raw outputs and failures.
 - `DATASET_PROVENANCE.md`: use, license, privacy, and quality boundaries for
   the two external datasets.
-- `review_template.jsonl`: blank human-review rows for every case/system.
+- `review_template.jsonl`: one blank JSONL schema example for human scores.
 - `analyze_reviews.py`: descriptive summaries from completed human reviews.
 - `results/`: generated outputs and review data; do not commit learner data.
 
