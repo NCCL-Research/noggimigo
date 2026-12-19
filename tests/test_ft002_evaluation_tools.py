@@ -102,6 +102,6 @@ def test_human_approved_case_can_enter_formal_runner(tmp_path):
         "review_status": "human_author_approved",
     }
     path = tmp_path / "approved.jsonl"
-    path.write_text(json.dumps(case) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(case) + "\n", encoding="utf-8")
 
     assert len(RUNNER["read_cases"](path)) == 1
