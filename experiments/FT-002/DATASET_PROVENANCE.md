@@ -25,13 +25,16 @@ example where the worked arithmetic and answer metadata did not agree. This
 reinforces that neither tutor messages nor the `answer` field should be treated
 as automatically correct.
 
-For any future row-level loading, pin
-`meric533/socrateach-sft@2ac133f36083935572242d86176386fe462681c5` (the
-corrected v2 commit), not the moving `main` branch. SocraTeach informs the
-evaluation's Socratic one-step, mistake-handling, answer-withholding, and
-final-confirmation dimensions. It is not silently added to FT-001 training
-data, and its test split is not represented as an independently adjudicated
-gold standard.
+The candidate-preparation script loads the corrected test split at
+`meric533/socrateach-sft@2ac133f36083935572242d86176386fe462681c5`, never the
+moving `main` branch. It selects at most one dialogue per problem and writes
+local candidate cases for human review. The dataset answer field and source
+tutor turn are retained only as reviewer context; the comparison runner does
+not pass them to the evaluated models. Candidates remain pending until a human
+approves them. SocraTeach informs the evaluation's Socratic one-step,
+mistake-handling, answer-withholding, and final-confirmation dimensions. It is
+not silently added to FT-001 training data, and its test split is not
+represented as an independently adjudicated gold standard.
 
 ## Eedi Question-Anchored Tutoring Dialogues 2k
 
