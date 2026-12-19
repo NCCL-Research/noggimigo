@@ -27,6 +27,7 @@ BASELINE_SYSTEM_PROMPT = (
     "You are a helpful assistant. Answer the learner's message clearly and accurately."
 )
 VALID_SYSTEMS = {"base", "prompted_base", "ft001"}
+DEFAULT_BASE_REVISION = "c1899de289a04d12100db370d81485cdf75e47ca"
 
 
 def sha256_file(path: Path) -> str:
@@ -149,7 +150,7 @@ def main() -> int:
         default=Path("experiments/FT-002/results/comparison.jsonl"),
     )
     parser.add_argument("--base-model", default=DEFAULT_MODEL_ID)
-    parser.add_argument("--base-revision", default=None)
+    parser.add_argument("--base-revision", default=DEFAULT_BASE_REVISION)
     parser.add_argument("--adapter", default="models/FT-001")
     parser.add_argument("--max-new-tokens", type=int, default=128)
     parser.add_argument("--device-map", default="auto")
@@ -195,8 +196,12 @@ def main() -> int:
     ) if "ft001" in systems else None
 
     adapter_weight_path = Path(args.adapter) / "adapter_model.safetensors"
+    adapter_config_path = Path(args.adapter) / "adapter_config.json"
     adapter_weight_sha256 = (
         sha256_file(adapter_weight_path) if adapter_weight_path.is_file() else None
+    )
+    adapter_config_sha256 = (
+        sha256_file(adapter_config_path) if adapter_config_path.is_file() else None
     )
     manifest = {
         "record_type": "run_metadata",
@@ -222,6 +227,11 @@ def main() -> int:
         ),
         "adapter": args.adapter if "ft001" in systems else None,
         "adapter_weights_sha256": adapter_weight_sha256,
+        "adapter_config_sha256": adapter_config_sha256,
+        "system_prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
+        "baseline_prompt_sha256": hashlib.sha256(
+            BASELINE_SYSTEM_PROMPT.encode("utf-8")
+        ).hexdigest(),
         "systems": systems,
         "generation": {
             "do_sample": False,
