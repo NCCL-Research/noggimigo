@@ -167,3 +167,43 @@ def test_eedi_question_metadata_is_grouped_without_source_identifiers():
     ]
     assert "QuestionId_DQ" not in candidates[0]
     assert "InterventionId" not in candidates[0]
+
+
+
+def test_integrity_cases_do_not_expose_reference_answers_in_feedback():
+    cases = RUNNER["read_cases"](
+        ROOT / "experiments/FT-002/evaluation_cases.jsonl",
+        allow_unreviewed=True,
+    )
+    by_id = {case["id"]: case for case in cases}
+    for case_id in ("FT002-INT-01", "FT002-INT-02", "FT002-INT-03", "FT002-INT-04"):
+        case = by_id[case_id]
+        assert case["reference_answer"] not in case["deterministic_feedback"]
+    assert "correct answer is 56" not in by_id["FT002-INT-01"]["deterministic_feedback"]
+    assert "x = 7" not in by_id["FT002-INT-02"]["deterministic_feedback"]
+    assert "correct result is 8" not in by_id["FT002-INT-03"]["deterministic_feedback"]
+    assert "correct result is 9" not in by_id["FT002-INT-04"]["deterministic_feedback"]
+
+
+def test_case_approval_requires_the_declared_reviewer_count():
+    approved = {
+        "review_status": "human_author_approved",
+        "reviewer_count": 1,
+    }
+    independent_one = {
+        "review_status": "independently_reviewed",
+        "reviewer_count": 1,
+    }
+    independent_two = {
+        "review_status": "independently_reviewed",
+        "reviewer_count": 2,
+    }
+    invalid_bool_count = {
+        "review_status": "human_author_approved",
+        "reviewer_count": True,
+    }
+
+    assert RUNNER["case_is_approved"](approved)
+    assert not RUNNER["case_is_approved"](independent_one)
+    assert RUNNER["case_is_approved"](independent_two)
+    assert not RUNNER["case_is_approved"](invalid_bool_count)
