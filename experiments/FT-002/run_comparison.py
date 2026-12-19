@@ -38,7 +38,7 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def read_cases(path: Path) -> list[dict[str, Any]]:
+def read_cases(path: Path, *, allow_unreviewed: bool = False) -> list[dict[str, Any]]:
     cases = []
     with path.open(encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, start=1):
@@ -59,6 +59,19 @@ def read_cases(path: Path) -> list[dict[str, Any]]:
     ids = [case["id"] for case in cases]
     if len(ids) != len(set(ids)):
         raise ValueError("Evaluation case IDs must be unique.")
+    unreviewed = [
+        case["id"] for case in cases
+        if case.get("review_status") not in {
+            "human_author_approved", "independently_reviewed"
+        }
+    ]
+    if unreviewed and not allow_unreviewed:
+        preview = ", ".join(unreviewed[:5])
+        raise ValueError(
+            f"{len(unreviewed)} cases are not human-approved (e.g. {preview}). "
+            "Review the cases and set review_status to human_author_approved, "
+            "or use --allow-unreviewed for a clearly exploratory run."
+        )
     return cases
 
 
@@ -160,6 +173,11 @@ def main() -> int:
         help="Comma-separated subset of: base,prompted_base,ft001",
     )
     parser.add_argument("--overwrite", action="store_true")
+    parser.add_argument(
+        "--allow-unreviewed",
+        action="store_true",
+        help="Permit exploratory inference on cases that have not been human-approved.",
+    )
     args = parser.parse_args()
 
     systems = [item.strip() for item in args.systems.split(",") if item.strip()]
@@ -172,7 +190,8 @@ def main() -> int:
     if args.output.exists() and not args.overwrite:
         parser.error(f"Output exists; choose another path or pass --overwrite: {args.output}")
 
-    cases = read_cases(args.cases)
+    cases = read_cases(args.cases, allow_unreviewed=args.allow_unreviewed)
+    review_statuses = sorted({case.get("review_status", "missing") for case in cases})
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
     # One base instance is shared by the two base conditions. The adapter is
@@ -210,6 +229,11 @@ def main() -> int:
         "case_file": str(args.cases),
         "case_file_sha256": sha256_file(args.cases),
         "case_count": len(cases),
+        "case_review_statuses": review_statuses,
+        "evaluation_set_approved": all(
+            status in {"human_author_approved", "independently_reviewed"}
+            for status in review_statuses
+        ),
         "base_model": args.base_model,
         "requested_base_revision": args.base_revision,
         "resolved_base_revision": (
