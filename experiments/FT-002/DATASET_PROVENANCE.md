@@ -57,10 +57,11 @@ out-of-scope uses. This repository is not a commercial-use authorization.
 
 `evaluation_cases.jsonl` contains original, synthetic cases authored for
 FT-002. They are not sampled from either dataset and are not derived from
-specific student conversations. Their mathematical reference values were
-checked by the author when the file was created. The review status is therefore
-`author_checked`, not independently adjudicated. Independent second-reviewer
-scoring is still required before making a multi-reviewer claim.
+specific student conversations. Their mathematical reference values and expected behaviours were checked for
+internal consistency during drafting. The file marks these cases
+`assistant_checked_pending_human_review`: the human project author must review
+and approve them before they are treated as a frozen gold set. Independent
+second-reviewer scoring is also required before making a multi-reviewer claim.
 
 ## Reproducibility
 
