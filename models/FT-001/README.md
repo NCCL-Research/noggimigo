@@ -1,25 +1,20 @@
 # Noggimigo FT-001 adapter
 
-This directory records the LoRA adapter configuration produced by experiment FT-001.
+This directory contains the saved LoRA adapter artifacts from experiment FT-001.
 
-**Base model:** [Qwen/Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B)  
+**Base model:** `Qwen/Qwen3-0.6B`  
 **Adapter type:** LoRA  
 **Rank:** 8  
 **Alpha:** 16  
 **Dropout:** 0.05
 
-## Files
+## Included files
 
-- `adapter_config.json` — included.
-- `tokenizer_config.json` — included.
-- `chat_template.jinja` — included.
-- `adapter_model.safetensors` — binary weights; add from the FT-001 Colab ZIP.
-- `tokenizer.json` — tokenizer asset; add from the FT-001 Colab ZIP if a self-contained tokenizer folder is desired.
+- `adapter_model.safetensors` — adapter weights (20,236,472 bytes).
+- `adapter_config.json` — PEFT adapter configuration.
+- `tokenizer.json` and `tokenizer_config.json` — tokenizer assets.
+- `chat_template.jinja` — chat template.
 
-The adapter is not a standalone model. Load it with the exact compatible base model and PEFT.
+The adapter is not a standalone model. Load it over a compatible Qwen3-0.6B base model with PEFT. FT-001 did not record a pinned base-model revision; FT-002 therefore pins its comparison base revision and records this missing training-lineage detail as a reproducibility limitation.
 
-## Add the remaining local artifacts
-
-Extract `noggimigo-ft-001-adapter.zip` and copy `adapter_model.safetensors` and `tokenizer.json` into this directory. The ZIP was approximately 20.5 MB; the adapter weights were 20,236,472 bytes.
-
-Do not describe this artifact as a validated tutoring improvement. See [FT-001 experiment notes](../../experiments/FT-001/README.md).
+Do not describe this artifact as a validated tutoring improvement. FT-001 was a five-example, one-epoch technical smoke test with no held-out evaluation examples. See [FT-001 experiment notes](../../experiments/FT-001/README.md).
