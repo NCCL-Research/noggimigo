@@ -237,8 +237,15 @@ def main() -> int:
         "case_count": len(cases),
         "case_review_statuses": review_statuses,
         "evaluation_set_approved": all(
-            status in {"human_author_approved", "independently_reviewed"}
-            for status in review_statuses
+            case.get("review_status") == "human_author_approved"
+            and isinstance(case.get("reviewer_count"), int)
+            and not isinstance(case.get("reviewer_count"), bool)
+            and case["reviewer_count"] >= 1
+            or case.get("review_status") == "independently_reviewed"
+            and isinstance(case.get("reviewer_count"), int)
+            and not isinstance(case.get("reviewer_count"), bool)
+            and case["reviewer_count"] >= 2
+            for case in cases
         ),
         "base_model": args.base_model,
         "requested_base_revision": args.base_revision,
