@@ -22,6 +22,8 @@ or cloud compute is started by the runner.
 - `evaluation_cases.jsonl`: 24 original synthetic draft cases (four in each
   of six categories), arithmetic-checked and pending human author review.
 - `run_comparison.py`: local inference runner; stores raw outputs and failures.
+- `prepare_socrateach_candidates.py`: loads the pinned SocraTeach v2 test split
+  and writes local, unreviewed candidate cases without copying them into GitHub.
 - `DATASET_PROVENANCE.md`: use, license, privacy, and quality boundaries for
   the two external datasets.
 - `review_template.jsonl`: one blank JSONL schema example for human scores.
@@ -65,6 +67,34 @@ python experiments/FT-002/run_comparison.py --output /path/to/comparison.jsonl
 Run all three systems for the primary comparison. A subset is useful for
 debugging, not a complete FT-002 result. Record the base revision, adapter
 revision/hash, package versions, hardware, and case-file hash with any report.
+
+
+### Optional SocraTeach external-corpus candidates
+
+Install the optional data dependency and prepare a local candidate set:
+
+```bash
+python -m pip install -e ".[data]"
+python experiments/FT-002/prepare_socrateach_candidates.py --limit 100
+```
+
+The script pins the corrected SocraTeach v2 commit, selects at most one dialogue
+per problem from the test split, and writes to the ignored `results/` directory.
+The generated cases retain the source tutor turn and dataset answer field only
+for human review. The comparison runner does **not** pass either field to the
+models. Every candidate is marked `pending_human_review`; the dataset's tutor
+turn and answer field are not gold labels. After reviewing and editing the
+candidate file, run:
+
+```bash
+python experiments/FT-002/run_comparison.py \
+  --cases experiments/FT-002/results/socrateach_v2_candidates.jsonl \
+  --output experiments/FT-002/results/socrateach_comparison.jsonl
+```
+
+This is an optional external-corpus analysis, reported separately from the
+24-case synthetic suite. Do not merge the two result sets without preserving
+their different provenance and review status.
 
 ## Human review
 
