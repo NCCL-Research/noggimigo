@@ -1,6 +1,6 @@
 # FT-002 — Base vs FT-001 tutoring evaluation
 
-**Status:** Evaluation implementation and author-checked case set committed; model
+**Status:** Evaluation implementation and assistant-checked draft case set committed; model
 inference and independent human scoring have not yet been run.
 
 ## Question
@@ -108,8 +108,8 @@ deterministic answer verifier and session state remain authoritative.
 
 ## Current limitations
 
-- The 24 cases are author-checked, not independently adjudicated. Second-reviewer
-  review remains outstanding.
+- The 24 cases are assistant-checked drafts pending human project-author review.
+  Independent second-reviewer scoring remains outstanding.
 - The FT-001 training record describes a five-example, one-epoch smoke test
   with zero evaluation examples. Its reported training loss is not a tutoring
   performance result.
