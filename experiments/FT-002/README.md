@@ -32,6 +32,8 @@ or cloud compute is started by the runner.
   vocabulary to Noggimigo's response-evaluation dimensions.
 - `review_template.jsonl`: one blank JSONL schema example for human scores.
 - `analyze_reviews.py`: descriptive summaries from completed human reviews.
+- `prepare_blinded_reviews.py`: creates reviewer packets with randomized system
+  labels and saves the decoding key separately.
 - `results/`: generated outputs and review data; do not commit learner data.
 
 The evaluation cases are held out from training. Reference answers and expected
@@ -127,6 +129,21 @@ The generated cases are marked `pending_human_review` and have no answer key.
 Solve and review each question independently, add its reference answer, and
 approve it before a formal run. The script creates candidates from question
 metadata only; it does not use Eedi student responses.
+
+### Blinded review packet preparation
+
+After a comparison run, prepare blinded packets before scoring:
+
+```bash
+python experiments/FT-002/prepare_blinded_reviews.py \
+  --comparison experiments/FT-002/results/comparison.jsonl
+```
+
+Give reviewers only `blinded_review_packets.jsonl`. Keep
+`blind_key.json` private until all reviewers have submitted their scores.
+The packets retain the same case context and reference material for each system,
+but replace system names with randomized labels. Reviewers should score each
+response independently and should not receive the model-to-label key.
 
 ## Human review
 
