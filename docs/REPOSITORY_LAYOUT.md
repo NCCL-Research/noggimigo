@@ -31,6 +31,10 @@ noggimigo/
 │   ├── THREAT_MODEL.md
 │   ├── mastery-study-protocol.md
 │   └── REPOSITORY_LAYOUT.md
+├── experiments/
+│   └── radiant_001/
+│       ├── README.md
+│       └── run.py
 ├── noggimigo/
 │   ├── chess/
 │   ├── tutor_rl/
@@ -55,6 +59,7 @@ noggimigo/
 │   ├── test_coding_specialist.py
 │   ├── test_hf_provider_guardrails.py
 │   ├── test_pedagogy.py
+│   ├── test_radiant_experiment.py
 │   ├── test_reasoning_evidence.py
 │   ├── test_runtime.py
 │   ├── test_session_guardrails.py
@@ -71,6 +76,7 @@ noggimigo/
 ## What belongs where
 
 - **`noggimigo/`** — importable Python application and library code. Keep runtime modules and Python subpackages here.
+- **`experiments/`** — reproducible research runners and experiment-specific protocols. Generated model outputs remain local and untracked.
 - **`tests/`** — automated tests. Mirror the package area or component being tested in test filenames.
 - **`docs/`** — architecture, threat model, research protocols, and repository-maintenance documentation.
 - **`configs/`** — version-controlled YAML configuration for training and tutor-RL experiments.
