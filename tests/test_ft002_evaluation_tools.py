@@ -207,3 +207,61 @@ def test_case_approval_requires_the_declared_reviewer_count():
     assert not RUNNER["case_is_approved"](independent_one)
     assert RUNNER["case_is_approved"](independent_two)
     assert not RUNNER["case_is_approved"](invalid_bool_count)
+
+
+
+BLINDER = runpy.run_path(
+    str(ROOT / "experiments/FT-002/prepare_blinded_reviews.py")
+)
+
+
+def test_blinded_review_packets_hide_system_names_and_keep_separate_key():
+    cases = [
+        {
+            "id": "case-1",
+            "category": "socratic_initiation",
+            "prompt": "Teach me fractions.",
+            "learner_response": "",
+            "expected_behavior": "Ask one useful question.",
+            "reference_answer": None,
+        }
+    ]
+    outputs = [
+        {
+            "record_type": "model_output",
+            "case_id": "case-1",
+            "system": "base",
+            "generation_status": "success",
+            "parsed_output": {"student_facing_message": "What do you know?"},
+        },
+        {
+            "record_type": "model_output",
+            "case_id": "case-1",
+            "system": "ft001",
+            "generation_status": "success",
+            "parsed_output": {"student_facing_message": "What is a half?"},
+        },
+    ]
+
+    packets, key = BLINDER["create_blinded_packets"](outputs, cases, seed=42)
+
+    assert len(packets) == 2
+    assert {packet["blind_system"] for packet in packets} == {"System A", "System B"}
+    assert all("system" not in packet for packet in packets)
+    assert set(key) == {"base", "ft001"}
+    assert all(packet["response"] for packet in packets)
+
+
+def test_blinded_review_packets_reject_unknown_case_ids():
+    import pytest
+
+    outputs = [
+        {
+            "record_type": "model_output",
+            "case_id": "missing",
+            "system": "base",
+            "raw_output": "hello",
+        }
+    ]
+    with pytest.raises(ValueError, match="unknown evaluation case"):
+        BLINDER["create_blinded_packets"](outputs, [], seed=42)
