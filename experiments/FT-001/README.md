@@ -50,9 +50,9 @@ The adapter directory produced by the run contained:
 - `tokenizer_config.json`
 - `chat_template.jinja`
 
-The text configuration files are included under [models/FT-001](../../models/FT-001/README.md). The binary adapter weights and full tokenizer JSON are not included in this commit; add them from the saved Colab ZIP before treating this repository snapshot as a complete downloadable model artifact.
+All listed artifacts are now present under [models/FT-001](../../models/FT-001/README.md), including the 20,236,472-byte adapter weights and tokenizer JSON. The earlier statement that these files were absent is stale.
 
-The adapter requires the original `Qwen/Qwen3-0.6B` base model. It is not a standalone model.
+The adapter requires a compatible `Qwen/Qwen3-0.6B` base model. It is not a standalone model. The training run did not record an immutable base-model revision, so exact base-weight lineage cannot now be confirmed from the experiment record. FT-002 pins the comparison revision, but this does not retroactively establish which revision was used during FT-001 training.
 
 ## Limitations and next steps
 
