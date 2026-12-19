@@ -41,8 +41,9 @@ python -m pip install -e ".[hf,peft]"
 python experiments/FT-002/run_comparison.py
 ```
 
-By default the runner loads the base model from Hugging Face and the adapter
-from the tracked `models/FT-001` directory. It uses deterministic decoding
+By default the runner loads Qwen/Qwen3-0.6B at pinned revision
+`c1899de289a04d12100db370d81485cdf75e47ca` and the adapter from the tracked
+`models/FT-001` directory. It uses deterministic decoding
 (`do_sample=False`) and writes:
 
 `experiments/FT-002/results/comparison.jsonl`
