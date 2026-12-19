@@ -19,8 +19,8 @@ or cloud compute is started by the runner.
 
 ## Files
 
-- `evaluation_cases.jsonl`: 24 original synthetic cases (four in each of six
-  categories), authored and arithmetic-checked for this experiment.
+- `evaluation_cases.jsonl`: 24 original synthetic draft cases (four in each
+  of six categories), arithmetic-checked and pending human author review.
 - `run_comparison.py`: local inference runner; stores raw outputs and failures.
 - `DATASET_PROVENANCE.md`: use, license, privacy, and quality boundaries for
   the two external datasets.
