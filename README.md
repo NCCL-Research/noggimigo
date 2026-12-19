@@ -9,6 +9,16 @@ Its central design principle is that an AI tutor should adapt its teaching appro
 
 Noggimigo combines deterministic lesson progression, mathematical answer verification, misconception-aware feedback, configurable teaching preferences, and an optional locally executed language model.
 
+## NCCL ecosystem
+
+Noggimigo is part of a related NCCL learning-systems ecosystem:
+
+- [AlphaAlgebra](https://github.com/NCCL-Research/AlphaAlgebra) explores exact symbolic algebra, proof search, and independent verification. It is a potential specialist algebra capability for Noggimigo, but **is not currently a runtime dependency or replacement for Noggimigo's existing answer verifier**.
+- **Noggin** is the learner-facing adaptive learning experience that may present Noggimigo sessions.
+- [RADIANT](https://github.com/NCCL-Research/RADIANT) evaluates whether tutoring systems diagnose mathematical reasoning from intermediate work. Its research outcomes are separate from answer-verifier correctness.
+
+Any future AlphaAlgebra adapter must preserve Noggimigo's deterministic authority over answer correctness and lesson progression. See [AlphaAlgebra's ecosystem integration plan](https://github.com/NCCL-Research/AlphaAlgebra/blob/main/docs/ECOSYSTEM_INTEGRATION.md).
+
 **The model can suggest how to teach. The deterministic engine decides whether an answer is correct.**
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org/)
