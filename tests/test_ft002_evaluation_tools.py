@@ -42,3 +42,38 @@ def test_ft002_review_summary_reports_paired_system_differences():
     pair = report["paired_case_differences"]["ft001_vs_prompted_base"]
     assert pair["paired_case_count"] == 1
     assert pair["mean_difference_right_minus_left"]["socratic_behaviour"] == -1
+
+
+PREPARER = runpy.run_path(str(ROOT / "experiments/FT-002/prepare_socrateach_candidates.py"))
+
+
+def test_socrateach_candidate_keeps_reference_out_of_model_context():
+    row = {
+        "dialogue_id": "dialogue-1",
+        "problem_id": "problem-1",
+        "kind": "pedagogy",
+        "answer": "42",
+        "messages": [
+            {"role": "system", "content": "system instruction"},
+            {"role": "user", "content": "What is 6 times 7?"},
+            {"role": "assistant", "content": "What is 6 times 6?"},
+            {"role": "user", "content": "36"},
+            {"role": "assistant", "content": "Try adding one more group of six."},
+        ],
+    }
+
+    candidate = PREPARER["convert_row"](row, 0)
+
+    assert candidate["reference_tutor_response"] == "Try adding one more group of six."
+    assert candidate["dataset_answer_field"] == "42"
+    assert "reference_tutor_response" not in candidate["lesson_context"]
+    assert "dataset_answer_field" not in candidate["lesson_context"]
+    assert candidate["review_status"] == "pending_human_review"
+
+
+def test_socrateach_candidate_requires_a_tutor_turn_after_student():
+    row = {
+        "messages": [{"role": "user", "content": "Help me."}],
+    }
+
+    assert PREPARER["convert_row"](row, 0) is None
