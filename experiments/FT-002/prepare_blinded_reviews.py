@@ -107,9 +107,9 @@ def main() -> int:
     args.key.parent.mkdir(parents=True, exist_ok=True)
     with args.packets.open("w", encoding="utf-8") as handle:
         for packet in packets:
-            handle.write(json.dumps(packet, ensure_ascii=False) + "\\n")
+            handle.write(json.dumps(packet, ensure_ascii=False) + "\n")
     args.key.write_text(
-        json.dumps({"seed": args.seed, "system_to_blind_label": key}, indent=2) + "\\n",
+        json.dumps({"seed": args.seed, "system_to_blind_label": key}, indent=2) + "\n",
         encoding="utf-8",
     )
     print(f"Wrote {len(packets)} blinded review packets to {args.packets}")
