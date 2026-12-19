@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import importlib.metadata
 import json
+import platform
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -175,11 +176,27 @@ def main() -> int:
     # One base instance is shared by the two base conditions. The adapter is
     # loaded over a separately loaded copy so the base weights remain unchanged.
     needs_base = "base" in systems or "prompted_base" in systems
-    base_pair = load_model(args.base_model, args.base_revision, adapter_id=None,
-                           device_map=args.device_map) if needs_base else None
-    adapter_pair = load_model(args.base_model, args.base_revision,
-                              adapter_id=args.adapter, device_map=args.device_map) if "ft001" in systems else None
+    base_pair = load_model(
+        args.base_model, args.base_revision, adapter_id=None, device_map=args.device_map
+    ) if needs_base else None
+    resolved_base_revision = args.base_revision
+    if base_pair is not None:
+        resolved_base_revision = (
+            getattr(base_pair[1].config, "_commit_hash", None)
+            or getattr(base_pair[0], "init_kwargs", {}).get("_commit_hash")
+            or args.base_revision
+        )
+    adapter_pair = load_model(
+        args.base_model,
+        resolved_base_revision,
+        adapter_id=args.adapter,
+        device_map=args.device_map,
+    ) if "ft001" in systems else None
 
+    adapter_weight_path = Path(args.adapter) / "adapter_model.safetensors"
+    adapter_weight_sha256 = (
+        sha256_file(adapter_weight_path) if adapter_weight_path.is_file() else None
+    )
     manifest = {
         "record_type": "run_metadata",
         "experiment": "FT-002",
@@ -190,18 +207,49 @@ def main() -> int:
         "base_model": args.base_model,
         "requested_base_revision": args.base_revision,
         "resolved_base_revision": (
-            getattr(base_pair[1].config, "_commit_hash", None) if base_pair else
-            getattr(adapter_pair[1].get_base_model().config, "_commit_hash", None) if adapter_pair else None
+            resolved_base_revision
+            or (
+                getattr(adapter_pair[1].get_base_model().config, "_commit_hash", None)
+                if adapter_pair else None
+            )
+        ),
+        "tokenizer_revision": (
+            getattr(base_pair[0], "init_kwargs", {}).get("_commit_hash")
+            if base_pair else
+            getattr(adapter_pair[0], "init_kwargs", {}).get("_commit_hash")
+            if adapter_pair else None
         ),
         "adapter": args.adapter if "ft001" in systems else None,
+        "adapter_weights_sha256": adapter_weight_sha256,
         "systems": systems,
-        "generation": {"do_sample": False, "max_new_tokens": args.max_new_tokens},
+        "generation": {
+            "do_sample": False,
+            "max_new_tokens": args.max_new_tokens,
+            "seed": 42,
+        },
+        "runtime": {
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+            "device_map": args.device_map,
+        },
         "packages": {
             name: package_version(name)
             for name in ("torch", "transformers", "peft", "accelerate")
         },
         "training_loss_is_not_a_tutoring_metric": True,
     }
+
+    import torch
+    torch.manual_seed(42)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(42)
+        manifest["runtime"]["cuda_available"] = True
+        manifest["runtime"]["cuda_device_names"] = [
+            torch.cuda.get_device_name(index)
+            for index in range(torch.cuda.device_count())
+        ]
+    else:
+        manifest["runtime"]["cuda_available"] = False
 
     with args.output.open("w", encoding="utf-8") as handle:
         handle.write(json.dumps(manifest, ensure_ascii=False) + "\n")
