@@ -18,6 +18,38 @@ DATASET_REVISION = "6d4eb56961aa098a901a1043aa98013dba7cf1ed"
 DATASET_LICENSE = "CC-BY-NC-SA-4.0 (dataset-card declaration)"
 
 
+def build_candidates(rows) -> list[dict[str, Any]]:
+    grouped: dict[int, dict[str, Any]] = defaultdict(
+        lambda: {"question_parts": [], "options": []}
+    )
+    for row in rows:
+        question_id = row.get("QuestionId_DQ")
+        if question_id is None or not isinstance(row.get("Text"), str):
+            continue
+        group = grouped[int(question_id)]
+        label = str(row.get("Label", ""))
+        sequence = int(row.get("Sequence", 0))
+        if label == "Question Text":
+            group["question_parts"].append((sequence, row["Text"]))
+        elif label.startswith("Answer ") and label.endswith(" Text"):
+            group["options"].append((sequence, label, row["Text"]))
+
+    candidates = []
+    for group in grouped.values():
+        question_parts = [text for _, text in sorted(group["question_parts"])]
+        if not question_parts:
+            continue
+        options = [
+            {"label": label, "text": text}
+            for _, label, text in sorted(group["options"])
+        ]
+        candidates.append({
+            "question_text": "\\n".join(question_parts),
+            "answer_options": options,
+        })
+    return candidates
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -47,34 +79,7 @@ def main() -> int:
         revision=DATASET_REVISION,
         split="train",
     )
-    grouped: dict[int, dict[str, Any]] = defaultdict(
-        lambda: {"question_parts": [], "options": []}
-    )
-    for row in dataset:
-        question_id = row.get("QuestionId_DQ")
-        if question_id is None or not isinstance(row.get("Text"), str):
-            continue
-        group = grouped[int(question_id)]
-        label = str(row.get("Label", ""))
-        sequence = int(row.get("Sequence", 0))
-        if label == "Question Text":
-            group["question_parts"].append((sequence, row["Text"]))
-        elif label.startswith("Answer ") and label.endswith(" Text"):
-            group["options"].append((sequence, label, row["Text"]))
-
-    candidates = []
-    for group in grouped.values():
-        question_parts = [text for _, text in sorted(group["question_parts"])]
-        if not question_parts:
-            continue
-        options = [
-            {"label": label, "text": text}
-            for _, label, text in sorted(group["options"])
-        ]
-        candidates.append({
-            "question_text": "\n".join(question_parts),
-            "answer_options": options,
-        })
+    candidates = build_candidates(dataset)
 
     random.Random(args.seed).shuffle(candidates)
     if args.limit:
