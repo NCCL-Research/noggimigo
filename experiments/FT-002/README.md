@@ -28,8 +28,11 @@ or cloud compute is started by the runner.
 - `analyze_reviews.py`: descriptive summaries from completed human reviews.
 - `results/`: generated outputs and review data; do not commit learner data.
 
-The evaluation cases are held out from training. Do not add them to any SFT
-mixture, prompt-selection loop, or adapter-training run.
+The evaluation cases are held out from training. Reference answers and expected
+behaviours are retained for human scoring; the runner sends only the prompt,
+learner response, lesson context, and deterministic feedback to the model. It
+does not expose the answer key to the systems being evaluated. Do not add cases
+to any SFT mixture, prompt-selection loop, or adapter-training run.
 
 ## Install and run locally
 
