@@ -43,6 +43,12 @@ python -m pip install -e ".[hf,peft]"
 python experiments/FT-002/run_comparison.py
 ```
 
+Before a formal run, review all cases and change each `review_status` to
+`human_author_approved`. The current committed synthetic cases are drafts, so
+the runner intentionally refuses to treat them as a gold set until you approve
+them. `--allow-unreviewed` is available only for exploratory smoke tests and
+the run manifest will record that the set was not approved.
+
 By default the runner loads Qwen/Qwen3-0.6B at pinned revision
 `c1899de289a04d12100db370d81485cdf75e47ca` and the adapter from the tracked
 `models/FT-001` directory. It uses deterministic decoding
@@ -84,7 +90,8 @@ The generated cases retain the source tutor turn and dataset answer field only
 for human review. The comparison runner does **not** pass either field to the
 models. Every candidate is marked `pending_human_review`; the dataset's tutor
 turn and answer field are not gold labels. After reviewing and editing the
-candidate file, run:
+candidate file, set approved records to `human_author_approved` before a
+formal run, then run:
 
 ```bash
 python experiments/FT-002/run_comparison.py \
