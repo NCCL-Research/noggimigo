@@ -1,5 +1,10 @@
 # Eedi talk-move crosswalk for FT-002
 
+Attribution: Matthew Zent, Digory Smith, and Simon Woodhead, *Question-Anchored
+Tutoring Dialogues 2k* (Eedi), licensed CC BY-NC-SA 4.0. This crosswalk is a
+separately licensed non-commercial adaptation under CC BY-NC-SA 4.0; it is not
+covered by the repository's general MIT license.
+
 Source: [Eedi/Question-Anchored-Tutoring-Dialogues-2k](https://huggingface.co/datasets/Eedi/Question-Anchored-Tutoring-Dialogues-2k).
 
 The Eedi dataset card describes GPT-applied talk-move predictions, including
