@@ -48,7 +48,8 @@ from the tracked `models/FT-001` directory. It uses deterministic decoding
 `experiments/FT-002/results/comparison.jsonl`
 
 The output file is deliberately not committed. It contains a metadata record,
-then one raw-output record per case/system. Generation errors and invalid
+then one record per case/system containing the exact input messages, raw output,
+parse status, and generation outcome. Generation errors and invalid
 structured outputs are preserved as outcomes. The runner refuses to overwrite
 an existing file unless `--overwrite` is supplied.
 
