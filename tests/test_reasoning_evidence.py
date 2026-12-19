@@ -3,6 +3,7 @@
 import pytest
 
 from noggimigo.reasoning_evidence import (
+    EvidenceItem,
     ReasoningEvidenceError,
     ReasoningRecord,
     from_answer_check,
@@ -72,8 +73,6 @@ def test_evidence_cannot_be_constructed_as_inferred():
     with pytest.raises(ReasoningEvidenceError):
         record.add_inference("inf1", "x", supporting=())
     with pytest.raises(ReasoningEvidenceError):
-        from noggimigo.reasoning_evidence import EvidenceItem
-
         EvidenceItem("e1", "observed_work", "text", "INFERRED")
 
 
@@ -106,10 +105,36 @@ def test_serialisation_preserves_provenance():
 
 def test_from_answer_check_never_claims_reasoning():
     record = from_answer_check(
-        "step_1", "0.25", expected_answer="1/4", status="CORRECT", agrees=True
+        "step_1", "0.25", expected_answer="1/4"
     )
     data = record.to_dict()
     assert data["evidence"][0]["provenance"] == "VERIFIED"
     assert any(item["provenance"] == "UNKNOWN" for item in data["evidence"])
-    assert all("reason" not in inf["statement"].lower().replace("reasoning_path", "")
-               for inf in data["inferences"])
+    assert data["inferences"] == []
+
+
+
+def test_from_answer_check_does_not_verify_incorrect_answer():
+    record = from_answer_check(
+        "step_2", "0.2", expected_answer="1/4"
+    )
+    data = record.to_dict()
+    assert data["evidence"][0]["provenance"] == "OBSERVED"
+    assert data["summary"]["counts_by_provenance"]["VERIFIED"] == 0
+    assert data["summary"]["n_unresolved_unknowns"] == 1
+
+
+def test_from_answer_check_does_not_verify_invalid_answer():
+    record = from_answer_check(
+        "step_3", "not a number", expected_answer="1/4"
+    )
+    assert record.to_dict()["evidence"][0]["provenance"] == "OBSERVED"
+
+
+def test_unknown_evidence_cannot_be_promoted_to_verified():
+    record = ReasoningRecord("q1")
+    record.add_unknown("reasoning_path", "method is not shown")
+    with pytest.raises(ReasoningEvidenceError):
+        record.mark_verified(
+            "reasoning_path", checked_by="answer_verifier", agrees=True
+        )
