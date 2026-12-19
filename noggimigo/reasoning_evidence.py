@@ -31,6 +31,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from .answer_verifier import verify_answer
+
 Provenance = Literal["OBSERVED", "VERIFIED", "INFERRED", "UNKNOWN"]
 
 PROVENANCE_GRADES: frozenset[str] = frozenset({"OBSERVED", "VERIFIED", "INFERRED", "UNKNOWN"})
@@ -145,6 +147,10 @@ class ReasoningRecord:
         if evidence_id not in self._evidence:
             raise ReasoningEvidenceError(f"unknown evidence_id: {evidence_id!r}")
         current = self._evidence[evidence_id]
+        if current.provenance != "OBSERVED":
+            raise ReasoningEvidenceError(
+                f"only OBSERVED evidence can be checked; got {current.provenance}"
+            )
         if not checked_by.strip():
             raise ReasoningEvidenceError("checked_by must name the deterministic check")
         if not agrees:
@@ -219,23 +225,25 @@ def from_answer_check(
     learner_answer: str,
     *,
     expected_answer: str,
-    status: str,
-    agrees: bool,
 ) -> ReasoningRecord:
-    """Build a record from one deterministic answer check.
+    """Build a record by running Noggimigo's deterministic answer verifier.
 
-    The learner's final answer is OBSERVED. It becomes VERIFIED only when the
-    deterministic verifier returned CORRECT. Nothing about the learner's method is
-    recorded, because the final answer alone cannot establish it.
+    The learner's final answer is OBSERVED. It becomes VERIFIED only when
+    verify_answer independently returns CORRECT. Incorrect, invalid, or ambiguous
+    answers remain OBSERVED. A final answer never establishes the learner's method.
     """
+    if not isinstance(learner_answer, str) or not isinstance(expected_answer, str):
+        raise ReasoningEvidenceError("learner_answer and expected_answer must be strings")
+
     record = ReasoningRecord(question_id)
     record.add_observation("submitted_answer", learner_answer, kind="student_statement")
-    if status == "CORRECT":
-        record.mark_verified("submitted_answer", checked_by="answer_verifier", agrees=agrees)
-    elif agrees:
-        record.mark_verified("submitted_answer", checked_by="answer_verifier", agrees=True)
+    check = verify_answer(learner_answer, expected_answer)
+    if check.status == "CORRECT":
+        record.mark_verified(
+            "submitted_answer", checked_by="answer_verifier", agrees=True
+        )
     record.add_unknown(
         "reasoning_path",
-        "The working shown does not establish a unique method for reaching the answer.",
+        "The supplied answer does not establish a unique method for reaching it.",
     )
     return record
