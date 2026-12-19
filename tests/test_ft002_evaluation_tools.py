@@ -126,3 +126,44 @@ def test_independent_review_status_requires_two_reviewers(tmp_path):
 
     with pytest.raises(ValueError, match="not human-approved"):
         RUNNER["read_cases"](path)
+
+
+EEDI_PREPARER = runpy.run_path(
+    str(ROOT / "experiments/FT-002/prepare_eedi_question_candidates.py")
+)
+
+
+def test_eedi_question_metadata_is_grouped_without_source_identifiers():
+    rows = [
+        {
+            "QuestionId_DQ": 101,
+            "InterventionId": 55,
+            "Sequence": 2,
+            "Label": "Question Text",
+            "Text": "Who is correct?",
+        },
+        {
+            "QuestionId_DQ": 101,
+            "InterventionId": 55,
+            "Sequence": 1,
+            "Label": "Question Text",
+            "Text": "Alex says 2 + 2 = 4.",
+        },
+        {
+            "QuestionId_DQ": 101,
+            "InterventionId": 55,
+            "Sequence": 3,
+            "Label": "Answer A Text",
+            "Text": "Alex",
+        },
+    ]
+
+    candidates = EEDI_PREPARER["build_candidates"](rows)
+
+    assert len(candidates) == 1
+    assert candidates[0]["question_text"] == "Alex says 2 + 2 = 4.\nWho is correct?"
+    assert candidates[0]["answer_options"] == [
+        {"label": "Answer A Text", "text": "Alex"}
+    ]
+    assert "QuestionId_DQ" not in candidates[0]
+    assert "InterventionId" not in candidates[0]
