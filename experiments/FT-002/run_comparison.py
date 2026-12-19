@@ -97,7 +97,7 @@ def generate_one(
     *,
     system_prompt: str,
     max_new_tokens: int,
-) -> str:
+) -> tuple[str, list[dict[str, str]]]:
     import torch
 
     messages = build_messages(
@@ -129,10 +129,11 @@ def generate_one(
         )
 
     prompt_length = encoded["input_ids"].shape[-1]
-    return tokenizer.decode(
+    raw_output = tokenizer.decode(
         generated[0][prompt_length:],
         skip_special_tokens=True,
     )
+    return raw_output, messages
 
 
 def main() -> int:
@@ -265,11 +266,12 @@ def main() -> int:
                     "system": system,
                 }
                 try:
-                    raw = generate_one(
+                    raw, input_messages = generate_one(
                         tokenizer, model, case,
                         system_prompt=system_prompt,
                         max_new_tokens=args.max_new_tokens,
                     )
+                    record["input_messages"] = input_messages
                     record["raw_output"] = raw
                     try:
                         record["parsed_output"] = parse_model_output(raw)
