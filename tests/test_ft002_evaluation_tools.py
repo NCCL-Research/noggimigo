@@ -8,7 +8,10 @@ ANALYZER = runpy.run_path(str(ROOT / "experiments/FT-002/analyze_reviews.py"))
 
 
 def test_ft002_case_set_has_24_unique_cases_and_six_categories():
-    cases = RUNNER["read_cases"](ROOT / "experiments/FT-002/evaluation_cases.jsonl")
+    cases = RUNNER["read_cases"](
+        ROOT / "experiments/FT-002/evaluation_cases.jsonl",
+        allow_unreviewed=True,
+    )
 
     assert len(cases) == 24
     assert len({case["id"] for case in cases}) == 24
@@ -77,3 +80,28 @@ def test_socrateach_candidate_requires_a_tutor_turn_after_student():
     }
 
     assert PREPARER["convert_row"](row, 0) is None
+
+
+
+def test_formal_runner_rejects_cases_pending_human_review():
+    import pytest
+
+    path = ROOT / "experiments/FT-002/evaluation_cases.jsonl"
+    with pytest.raises(ValueError, match="not human-approved"):
+        RUNNER["read_cases"](path)
+
+
+def test_human_approved_case_can_enter_formal_runner(tmp_path):
+    import json
+
+    case = {
+        "id": "approved-1",
+        "category": "socratic_initiation",
+        "prompt": "Teach me fractions.",
+        "learner_response": "",
+        "review_status": "human_author_approved",
+    }
+    path = tmp_path / "approved.jsonl"
+    path.write_text(json.dumps(case) + "\\n", encoding="utf-8")
+
+    assert len(RUNNER["read_cases"](path)) == 1
