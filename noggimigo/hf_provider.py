@@ -173,8 +173,10 @@ class HuggingFaceLocalTutor:
         self,
         model_id: str = DEFAULT_MODEL_ID,
         *,
+        adapter_id: Optional[str] = None,
         max_new_tokens: int = 96,
         loader: Optional[Callable[..., tuple[Any, Any]]] = None,
+        adapter_loader: Optional[Callable[[str, str], tuple[Any, Any]]] = None,
     ):
         if not isinstance(model_id, str) or not model_id.strip():
             raise ValueError("model_id must be a non-empty string.")
@@ -188,9 +190,20 @@ class HuggingFaceLocalTutor:
                 "max_new_tokens must be a positive integer."
             )
 
+        if adapter_id is not None and (
+            not isinstance(adapter_id, str) or not adapter_id.strip()
+        ):
+            raise ValueError("adapter_id must be None or a non-empty string.")
+        if loader is not None and adapter_loader is not None:
+            raise ValueError("Use loader or adapter_loader, not both.")
+        if adapter_id is not None and loader is not None:
+            raise ValueError("Use adapter_loader when loading a PEFT adapter.")
+
         self.model_id = model_id
+        self.adapter_id = adapter_id
         self.max_new_tokens = max_new_tokens
         self._loader = loader
+        self._adapter_loader = adapter_loader
         self._tokenizer = None
         self._model = None
 
@@ -198,34 +211,43 @@ class HuggingFaceLocalTutor:
         if self._model is not None:
             return
 
-        if self._loader is not None:
+        if self.adapter_id is not None and self._adapter_loader is not None:
+            self._tokenizer, self._model = self._adapter_loader(
+                self.model_id, self.adapter_id
+            )
+        elif self._loader is not None:
             self._tokenizer, self._model = self._loader(self.model_id)
-
-            if self._tokenizer is None or self._model is None:
+        else:
+            try:
+                import torch
+                from transformers import AutoModelForCausalLM, AutoTokenizer
+            except ImportError as exc:
                 raise RuntimeError(
-                    "The custom model loader returned an invalid pair."
-                )
+                    "Local model dependencies are missing. Install the optional "
+                    "Hugging Face dependencies before using this provider."
+                ) from exc
 
-            return
+            self._tokenizer = AutoTokenizer.from_pretrained(self.model_id)
+            base_model = AutoModelForCausalLM.from_pretrained(
+                self.model_id,
+                torch_dtype="auto",
+                device_map="auto",
+            )
 
-        try:
-            import torch
-            from transformers import AutoModelForCausalLM, AutoTokenizer
-        except ImportError as exc:
-            raise RuntimeError(
-                "Local model dependencies are missing. Install the optional "
-                "Hugging Face dependencies before using this provider."
-            ) from exc
+            if self.adapter_id is not None:
+                try:
+                    from peft import PeftModel
+                except ImportError as exc:
+                    raise RuntimeError(
+                        "PEFT is required to load an adapter. Install "
+                        "noggimigo[hf,peft]."
+                    ) from exc
+                self._model = PeftModel.from_pretrained(base_model, self.adapter_id)
+            else:
+                self._model = base_model
 
-        self._tokenizer = AutoTokenizer.from_pretrained(
-            self.model_id
-        )
-
-        self._model = AutoModelForCausalLM.from_pretrained(
-            self.model_id,
-            torch_dtype="auto",
-            device_map="auto",
-        )
+        if self._tokenizer is None or self._model is None:
+            raise RuntimeError("The model loader returned an invalid tokenizer/model pair.")
 
         self._model.eval()
 

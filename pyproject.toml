@@ -45,6 +45,14 @@ hf = [
     "accelerate>=1.2.0",
 ]
 
+peft = [
+    "peft>=0.14.0",
+]
+
+data = [
+    "datasets>=3.0.0",
+]
+
 voice = [
     "kokoro-onnx>=0.4.0",
     "sounddevice>=0.5.1",
