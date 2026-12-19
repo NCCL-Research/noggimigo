@@ -46,7 +46,9 @@ python experiments/FT-002/run_comparison.py
 ```
 
 Before a formal run, review all cases and change each `review_status` to
-`human_author_approved`. The current committed synthetic cases are drafts, so
+`human_author_approved` with `reviewer_count: 1`. Use
+`independently_reviewed` only when at least two distinct reviewers have scored
+the case. The current committed synthetic cases are drafts, so
 the runner intentionally refuses to treat them as a gold set until you approve
 them. `--allow-unreviewed` is available only for exploratory smoke tests and
 the run manifest will record that the set was not approved.
