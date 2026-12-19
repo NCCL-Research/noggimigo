@@ -26,6 +26,8 @@ or cloud compute is started by the runner.
   and writes local, unreviewed candidate cases without copying them into GitHub.
 - `DATASET_PROVENANCE.md`: use, license, privacy, and quality boundaries for
   the two external datasets.
+- `EEDI_TALK_MOVE_CROSSWALK.md`: a cautious mapping from Eedi's talk-move
+  vocabulary to Noggimigo's response-evaluation dimensions.
 - `review_template.jsonl`: one blank JSONL schema example for human scores.
 - `analyze_reviews.py`: descriptive summaries from completed human reviews.
 - `results/`: generated outputs and review data; do not commit learner data.
