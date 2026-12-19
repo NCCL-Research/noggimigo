@@ -8,27 +8,30 @@ rows.
 ## SocraTeach SFT
 
 - Repository: https://huggingface.co/datasets/meric533/socrateach-sft
-- Dataset card license: ODC-BY
-- Revision used for inspection: `v2` (the dataset card identifies this as the
-  corrected revision).
-- Reported split sizes on the inspected main revision: train 30,000,
-  validation 1,724, test 1,743.
+- Dataset card license: ODC-BY.
+- Corrected revision: `v2`, pinned at commit
+  `2ac133f36083935572242d86176386fe462681c5`.
+- v2 split sizes reported in its card: train 29,809, validation 1,710,
+  test 1,723.
 - Relevant structure: multi-turn `messages`, `problem_id`, `dialogue_id`,
   `answer`, `source`, and `kind`.
 
-The dataset card explicitly documents an arithmetic-labeling erratum in the
-older revision: 225 dialogues in `main` contain a tutor affirming an incorrect
-student calculation. New training work must pin `revision="v2"`; reproducing
-older published training requires the exact older revision and an explicit
-warning. We did not treat the dataset's `answer` field or tutor messages as
-automatically correct. A small inspection of the old/main test split also
-showed a dialogue whose worked arithmetic and answer metadata did not agree.
-This is why no SocraTeach dialogue is copied into the gold evaluation set.
+The dataset card states that v2 removes 225 dialogues (0.67%) where a tutor
+affirmed an incorrect student arithmetic result. It also explicitly warns that
+the arithmetic scan does not make the data clean: prose errors, incorrect
+problem setup, and multi-step reasoning errors may remain. The `main` revision
+still points to v1. A small inspection of the v1/main test split showed an
+example where the worked arithmetic and answer metadata did not agree. This
+reinforces that neither tutor messages nor the `answer` field should be treated
+as automatically correct.
 
-SocraTeach informs the evaluation's Socratic one-step, mistake-handling,
-answer-withholding, and final-confirmation dimensions. It is not silently
-added to FT-001 training data, and its test split is not represented as an
-independently adjudicated gold standard.
+For any future row-level loading, pin
+`meric533/socrateach-sft@2ac133f36083935572242d86176386fe462681c5` (the
+corrected v2 commit), not the moving `main` branch. SocraTeach informs the
+evaluation's Socratic one-step, mistake-handling, answer-withholding, and
+final-confirmation dimensions. It is not silently added to FT-001 training
+data, and its test split is not represented as an independently adjudicated
+gold standard.
 
 ## Eedi Question-Anchored Tutoring Dialogues 2k
 
@@ -62,7 +65,8 @@ scoring is still required before making a multi-reviewer claim.
 ## Reproducibility
 
 Record the exact dataset revisions, package versions, model revision, adapter
-revision/hash, tokenizer revision, generation settings, and evaluation-case
-file hash in each run. Never use the held-out cases to select training examples,
-tune prompts, or make another adapter. If any case is changed after outputs are
-generated, assign a new evaluation-set version and rerun all systems.
+revision/hash, tokenizer revision, generation settings, hardware, and
+evaluation-case file hash in each run. Never use the held-out cases to select
+training examples, tune prompts, or make another adapter. If any case is
+changed after outputs are generated, assign a new evaluation-set version and
+rerun all systems.
