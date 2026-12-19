@@ -68,6 +68,8 @@ def create_blinded_packets(
                 if isinstance(row.get("parsed_output"), dict)
                 else row.get("raw_output")
             ),
+            "structured_output": row.get("parsed_output"),
+            "raw_output": row.get("raw_output"),
             "failure": row.get("generation_error") or row.get("parse_error"),
         })
     packets.sort(key=lambda item: (item["case_id"], item["blind_system"]))
