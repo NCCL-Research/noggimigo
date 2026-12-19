@@ -39,7 +39,10 @@ represented as an independently adjudicated gold standard.
 ## Eedi Question-Anchored Tutoring Dialogues 2k
 
 - Repository: https://huggingface.co/datasets/Eedi/Question-Anchored-Tutoring-Dialogues-2k
-- Dataset card license: CC-BY-NC-SA-4.0.
+- Dataset card declares CC-BY-NC-SA-4.0; Hugging Face metadata currently
+  exposes a conflicting `cc-by-nc-4.0` tag. We conservatively follow the
+  dataset-card's more restrictive CC-BY-NC-SA-4.0 declaration and do not
+  redistribute its dialogue or question rows.
 - The card describes real tutor-student conversations from Eedi, including
   learners around age 12, and reports privacy review and anonymization while
   warning that residual sensitive content may remain.
@@ -49,8 +52,11 @@ represented as an independently adjudicated gold standard.
 
 We use the public schema and talk-move taxonomy to inform evaluation categories
 (e.g. asking for reasoning, revoicing, keeping the learner engaged, and pressing
-for accuracy). We do not copy or redistribute dialogue text, user identifiers,
-or question records into this repository. This avoids turning anonymized
+for accuracy). The optional candidate-preparation script loads only the
+question-metadata config, not the real tutor/student dialogue split. It strips
+source identifiers and writes local, unreviewed question candidates; the output
+is ignored by Git. We do not copy or redistribute dialogue text, user
+identifiers, or question records into this repository. This avoids turning anonymized
 conversations involving minors into a new public training/evaluation corpus.
 Any future row-level use must remain consistent with the dataset's
 non-commercial share-alike terms, privacy constraints, and Eedi's stated
