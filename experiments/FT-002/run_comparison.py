@@ -38,6 +38,18 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def case_is_approved(case: dict[str, Any]) -> bool:
+    status = case.get("review_status")
+    reviewer_count = case.get("reviewer_count", 0)
+    required_reviewers = 2 if status == "independently_reviewed" else 1
+    return (
+        status in {"human_author_approved", "independently_reviewed"}
+        and isinstance(reviewer_count, int)
+        and not isinstance(reviewer_count, bool)
+        and reviewer_count >= required_reviewers
+    )
+
+
 def read_cases(path: Path, *, allow_unreviewed: bool = False) -> list[dict[str, Any]]:
     cases = []
     with path.open(encoding="utf-8") as handle:
@@ -59,18 +71,7 @@ def read_cases(path: Path, *, allow_unreviewed: bool = False) -> list[dict[str, 
     ids = [case["id"] for case in cases]
     if len(ids) != len(set(ids)):
         raise ValueError("Evaluation case IDs must be unique.")
-    unreviewed = []
-    for case in cases:
-        status = case.get("review_status")
-        reviewer_count = case.get("reviewer_count", 0)
-        required_reviewers = 2 if status == "independently_reviewed" else 1
-        if (
-            status not in {"human_author_approved", "independently_reviewed"}
-            or not isinstance(reviewer_count, int)
-            or isinstance(reviewer_count, bool)
-            or reviewer_count < required_reviewers
-        ):
-            unreviewed.append(case["id"])
+    unreviewed = [case["id"] for case in cases if not case_is_approved(case)]
     if unreviewed and not allow_unreviewed:
         preview = ", ".join(unreviewed[:5])
         raise ValueError(
@@ -236,17 +237,7 @@ def main() -> int:
         "case_file_sha256": sha256_file(args.cases),
         "case_count": len(cases),
         "case_review_statuses": review_statuses,
-        "evaluation_set_approved": all(
-            case.get("review_status") == "human_author_approved"
-            and isinstance(case.get("reviewer_count"), int)
-            and not isinstance(case.get("reviewer_count"), bool)
-            and case["reviewer_count"] >= 1
-            or case.get("review_status") == "independently_reviewed"
-            and isinstance(case.get("reviewer_count"), int)
-            and not isinstance(case.get("reviewer_count"), bool)
-            and case["reviewer_count"] >= 2
-            for case in cases
-        ),
+        "evaluation_set_approved": all(case_is_approved(case) for case in cases),
         "base_model": args.base_model,
         "requested_base_revision": args.base_revision,
         "resolved_base_revision": (
