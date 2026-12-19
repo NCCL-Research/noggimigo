@@ -24,6 +24,8 @@ or cloud compute is started by the runner.
 - `run_comparison.py`: local inference runner; stores raw outputs and failures.
 - `prepare_socrateach_candidates.py`: loads the pinned SocraTeach v2 test split
   and writes local, unreviewed candidate cases without copying them into GitHub.
+- `prepare_eedi_question_candidates.py`: loads only Eedi question metadata,
+  strips source identifiers, and writes local question-only candidates.
 - `DATASET_PROVENANCE.md`: use, license, privacy, and quality boundaries for
   the two external datasets.
 - `EEDI_TALK_MOVE_CROSSWALK.md`: a cautious mapping from Eedi's talk-move
@@ -106,6 +108,25 @@ python experiments/FT-002/run_comparison.py \
 This is an optional external-corpus analysis, reported separately from the
 24-case synthetic suite. Do not merge the two result sets without preserving
 their different provenance and review status.
+
+
+### Optional Eedi question-only candidates
+
+The Eedi helper reads only the `dq-question-metadata` config. It does not load
+the tutor/student dialogue split or retain source identifiers. The dataset card
+declares CC-BY-NC-SA-4.0, while the Hugging Face metadata tag conflicts; the
+provenance file explains why this project follows the more restrictive card
+declaration. Generated question text remains local and must not be redistributed
+under the repository's general MIT license.
+
+```bash
+python experiments/FT-002/prepare_eedi_question_candidates.py --limit 100
+```
+
+The generated cases are marked `pending_human_review` and have no answer key.
+Solve and review each question independently, add its reference answer, and
+approve it before a formal run. The script creates candidates from question
+metadata only; it does not use Eedi student responses.
 
 ## Human review
 
