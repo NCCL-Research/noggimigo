@@ -13,9 +13,9 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 from urllib.error import URLError
 from urllib.request import Request, urlopen
-from typing import Any
 
 DATASET_URL = (
     "https://huggingface.co/datasets/Noggin-Labs/RADIANT-Reasoning/"
