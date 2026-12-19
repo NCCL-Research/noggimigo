@@ -59,12 +59,18 @@ def read_cases(path: Path, *, allow_unreviewed: bool = False) -> list[dict[str, 
     ids = [case["id"] for case in cases]
     if len(ids) != len(set(ids)):
         raise ValueError("Evaluation case IDs must be unique.")
-    unreviewed = [
-        case["id"] for case in cases
-        if case.get("review_status") not in {
-            "human_author_approved", "independently_reviewed"
-        }
-    ]
+    unreviewed = []
+    for case in cases:
+        status = case.get("review_status")
+        reviewer_count = case.get("reviewer_count", 0)
+        required_reviewers = 2 if status == "independently_reviewed" else 1
+        if (
+            status not in {"human_author_approved", "independently_reviewed"}
+            or not isinstance(reviewer_count, int)
+            or isinstance(reviewer_count, bool)
+            or reviewer_count < required_reviewers
+        ):
+            unreviewed.append(case["id"])
     if unreviewed and not allow_unreviewed:
         preview = ", ".join(unreviewed[:5])
         raise ValueError(
