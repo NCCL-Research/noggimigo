@@ -44,7 +44,7 @@ def build_candidates(rows) -> list[dict[str, Any]]:
             for _, label, text in sorted(group["options"])
         ]
         candidates.append({
-            "question_text": "\\n".join(question_parts),
+            "question_text": "\n".join(question_parts),
             "answer_options": options,
         })
     return candidates
