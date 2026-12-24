@@ -6,10 +6,10 @@ free text.
 
 Four provenance grades, and nothing else:
 
-``OBSERVED``   present in the learner's submission (a quotation, a stated answer).
-``VERIFIED``   checked by a deterministic routine against an explicit reference.
-``INFERRED``   a conclusion derived from named evidence items; never a fact.
-``UNKNOWN``    not determinable from the available submission.
+```OBSERVED```   present in the learner's submission (a quotation, a stated answer).
+```VERIFIED```   checked by a deterministic routine against an explicit reference.
+```INFERRED```   a conclusion derived from named evidence items; never a fact.
+```UNKNOWN```    not determinable from the available submission.
 
 Hard rules enforced here:
 
@@ -90,6 +90,14 @@ class Inference:
         if not self.supporting:
             raise ReasoningEvidenceError(
                 "an inference must cite at least one supporting evidence item"
+            )
+        if len(set(self.supporting)) != len(self.supporting):
+            raise ReasoningEvidenceError("supporting evidence references must be unique")
+        if len(set(self.contradicting)) != len(self.contradicting):
+            raise ReasoningEvidenceError("contradicting evidence references must be unique")
+        if set(self.supporting).intersection(self.contradicting):
+            raise ReasoningEvidenceError(
+                "an evidence reference cannot both support and contradict the same inference"
             )
         if not 0.0 <= float(self.confidence) <= 1.0:
             raise ReasoningEvidenceError("confidence must lie in [0, 1]")
@@ -176,6 +184,8 @@ class ReasoningRecord:
         confidence: float = 0.5,
     ) -> Inference:
         """Record a conclusion. Every cited id must already exist."""
+        if any(item.inference_id == inference_id for item in self._inferences):
+            raise ReasoningEvidenceError(f"duplicate inference_id: {inference_id!r}")
         for group in (supporting, contradicting):
             for ref in group:
                 if ref not in self._evidence:
