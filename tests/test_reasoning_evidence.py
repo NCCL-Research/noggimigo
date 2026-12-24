@@ -83,6 +83,26 @@ def test_duplicate_evidence_ids_are_rejected():
         record.add_observation("work_1", "b")
 
 
+def test_duplicate_inference_ids_are_rejected():
+    record = ReasoningRecord("q1")
+    record.add_observation("work_1", "2x = 8")
+    record.add_inference("inf1", "valid rearrangement", supporting=("work_1",))
+    with pytest.raises(ReasoningEvidenceError, match="duplicate inference_id"):
+        record.add_inference("inf1", "different conclusion", supporting=("work_1",))
+
+
+def test_inference_citations_must_be_unique_and_disjoint():
+    record = ReasoningRecord("q1")
+    record.add_observation("work_1", "2x = 8")
+    record.add_observation("work_2", "2x = 14")
+    with pytest.raises(ReasoningEvidenceError, match="supporting evidence references"):
+        record.add_inference("inf1", "conclusion", supporting=("work_1", "work_1"))
+    with pytest.raises(ReasoningEvidenceError, match="both support and contradict"):
+        record.add_inference(
+            "inf2", "conclusion", supporting=("work_1",), contradicting=("work_1",)
+        )
+
+
 def test_schema_has_no_learner_trait_field():
     """The representation cannot store a diagnosis about the learner as a person."""
     record = ReasoningRecord("q1")
@@ -111,7 +131,6 @@ def test_from_answer_check_never_claims_reasoning():
     assert data["evidence"][0]["provenance"] == "VERIFIED"
     assert any(item["provenance"] == "UNKNOWN" for item in data["evidence"])
     assert data["inferences"] == []
-
 
 
 def test_from_answer_check_does_not_verify_incorrect_answer():
