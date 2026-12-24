@@ -17,25 +17,43 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      site_present: ${{ steps.site.outputs.present }}
     steps:
       - uses: actions/checkout@v4
+      - id: site
+        name: Check whether the demo site exists
+        run: |
+          if [ -f site/package.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping Pages deployment because site/package.json is not present."
+          fi
       - uses: actions/setup-node@v4
+        if: steps.site.outputs.present == 'true'
         with:
           node-version: 20
           cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npm run site:build
+      - name: Install site dependencies
+        if: steps.site.outputs.present == 'true'
+        run: npm ci
+      - name: Build demo site
+        if: steps.site.outputs.present == 'true'
+        run: npm run build
       - name: Compose site
+        if: steps.site.outputs.present == 'true'
         run: |
           mkdir -p _site
           cp -R site/dist/* _site/
       - uses: actions/upload-pages-artifact@v3
+        if: steps.site.outputs.present == 'true'
         with:
           path: _site
 
   deploy:
     needs: build
+    if: needs.build.outputs.site_present == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
