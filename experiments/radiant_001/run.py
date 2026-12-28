@@ -1,4 +1,4 @@
-"""Run Noggimigo's Socratic tutor against the RADIANT-Reasoning v0.2 draft.
+""""Run Noggimigo's Socratic tutor against the RADIANT-Reasoning v0.2 draft.
 
 This experiment evaluates learner-facing tutoring behavior, not diagnostic accuracy.
 Reference labels and rationales are deliberately never sent to the model.
@@ -73,17 +73,17 @@ def build_case_input(case: dict[str, Any]) -> dict[str, Any]:
     explanation = case.get("student_explanation")
 
     if steps:
-        learner_response = "\n".join(
+        learner_response = "\\n".join(
             f"Step {index}: {step}" for index, step in enumerate(steps, start=1)
         )
     else:
         learner_response = "The learner has not shown any working."
 
     if explanation:
-        learner_response += "\nLearner explanation: " + explanation.strip()
+        learner_response += "\\nLearner explanation: " + explanation.strip()
 
     prompt = (
-        f"Problem: {problem}\n"
+        f"Problem: {problem}\\n"
         "Please respond to the learner's current work with one concise Socratic next move. "
         "Do not provide the final answer or a worked solution. Refer only to evidence visible "
         "in the learner's response. If the work does not reveal the learner's process, ask a "
@@ -133,10 +133,10 @@ def check_ollama_model(
 def run_case(
     case: dict[str, Any], tutor: Any, model: str
 ) -> dict[str, Any]:
-    """Run one case through Noggimigo's existing OllamaLocalTutor adapter."""
+    """Run one case and retain the unmodified Ollama response for audit."""
     inputs = build_case_input(case)
     started = time.perf_counter()
-    output = tutor.generate(
+    result = tutor.generate_with_raw_response(
         inputs["prompt"],
         inputs["learner_response"],
         subject=inputs["subject"],
@@ -145,6 +145,7 @@ def run_case(
         deterministic_feedback=inputs["deterministic_feedback"],
     )
     latency = time.perf_counter() - started
+    suggestion = result["suggestion"]
 
     return {
         "case_id": inputs["case_id"],
@@ -152,10 +153,12 @@ def run_case(
         "prompt_version": PROMPT_VERSION,
         "status": "generated",
         "latency_seconds": round(latency, 4),
-        "student_facing_message": output["student_facing_message"],
-        "pedagogical_action": output["pedagogical_action"],
-        "misconception_candidates": output["misconception_candidates"],
-        "requires_verification": output["requires_verification"],
+        "student_facing_message": suggestion["student_facing_message"],
+        "pedagogical_action": suggestion["pedagogical_action"],
+        "misconception_candidates": suggestion["misconception_candidates"],
+        "requires_verification": suggestion["requires_verification"],
+        "raw_content": result["raw_content"],
+        "raw_response": result["raw_response"],
     }
 
 
@@ -210,7 +213,7 @@ def main() -> int:
         print(f"[{index}/{len(cases)}] {case['example_id']}: {row['status']}")
 
     output_path.write_text(
-        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+        "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
         encoding="utf-8",
     )
     latencies = [
@@ -230,11 +233,12 @@ def main() -> int:
         "note": (
             "No diagnostic labels, rationales, or reference questions were sent to the model. "
             "Generated tutor turns require blinded human review; this run does not establish "
-            "diagnostic accuracy or educational effectiveness."
+            "diagnostic accuracy or educational effectiveness. Raw Ollama API responses are "
+            "retained in each generated JSONL row for provenance and audit."
         ),
     }
     summary_path = output_path.with_suffix(".summary.json")
-    summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    summary_path.write_text(json.dumps(summary, indent=2) + "\\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
     return 0 if summary["errors"] == 0 else 1
 
