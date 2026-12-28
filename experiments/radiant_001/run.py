@@ -1,3 +1,4 @@
+
 """Run Noggimigo's Socratic tutor against the RADIANT-Reasoning v0.2 draft.
 
 This experiment evaluates learner-facing tutoring behavior, not diagnostic accuracy.
@@ -32,7 +33,6 @@ def ensure_repository_root_on_path() -> None:
 
 
 # Running the script by path sets sys.path[0] to its experiment directory.
-# Add the repository root so the local noggimigo package remains importable.
 ensure_repository_root_on_path()
 
 DATASET_URL = (
@@ -64,45 +64,68 @@ def parse_dataset(payload: bytes) -> list[dict[str, Any]]:
     text = payload.decode("utf-8")
     cases: list[dict[str, Any]] = []
     seen: set[str] = set()
+
     for line_number, line in enumerate(text.splitlines(), start=1):
         if not line.strip():
             continue
         try:
             case = json.loads(line)
         except json.JSONDecodeError as exc:
-            raise ValueError(f"Invalid JSON on dataset line {line_number}") from exc
+            raise ValueError(
+                f"Invalid JSON on dataset line {line_number}"
+            ) from exc
+
         if not isinstance(case, dict):
             raise ValueError(f"Dataset line {line_number} is not an object")
+
         case_id = case.get("example_id")
         if not isinstance(case_id, str) or not case_id:
-            raise ValueError(f"Dataset line {line_number} has no example_id")
+            raise ValueError(
+                f"Dataset line {line_number} has no example_id"
+            )
         if case_id in seen:
             raise ValueError(f"Duplicate example_id: {case_id}")
         if not isinstance(case.get("problem"), str):
             raise ValueError(f"{case_id}: problem must be a string")
+
         work = case.get("student_work")
-        if not isinstance(work, list) or not all(isinstance(step, str) for step in work):
-            raise ValueError(f"{case_id}: student_work must be a list of strings")
+        if not isinstance(work, list) or not all(
+            isinstance(step, str) for step in work
+        ):
+            raise ValueError(
+                f"{case_id}: student_work must be a list of strings"
+            )
+
         explanation = case.get("student_explanation")
         if explanation is not None and not isinstance(explanation, str):
-            raise ValueError(f"{case_id}: student_explanation must be a string or null")
+            raise ValueError(
+                f"{case_id}: student_explanation must be a string or null"
+            )
+
         seen.add(case_id)
         cases.append(case)
 
     if not cases:
         raise ValueError("The dataset contained no cases")
+
     return cases
 
 
-def fetch_dataset(url: str = DATASET_URL, timeout: float = 30.0) -> tuple[list[dict[str, Any]], bytes]:
+def fetch_dataset(
+    url: str = DATASET_URL, timeout: float = 30.0
+) -> tuple[list[dict[str, Any]], bytes]:
     """Fetch the exact dataset bytes and return parsed cases plus those bytes."""
-    request = Request(url, headers={"User-Agent": "Noggimigo-RADIANT-001/1.0"})
+    request = Request(
+        url, headers={"User-Agent": "Noggimigo-RADIANT-001/1.0"}
+    )
     with urlopen(request, timeout=timeout) as response:
         payload = response.read()
     return parse_dataset(payload), payload
 
 
-def load_cases(url: str = DATASET_URL, timeout: float = 30.0) -> list[dict[str, Any]]:
+def load_cases(
+    url: str = DATASET_URL, timeout: float = 30.0
+) -> list[dict[str, Any]]:
     """Backward-compatible dataset loader."""
     cases, _ = fetch_dataset(url, timeout)
     return cases
@@ -117,7 +140,8 @@ def build_case_input(case: dict[str, Any]) -> dict[str, Any]:
 
     if steps:
         learner_response = "\n".join(
-            f"Step {index}: {step}" for index, step in enumerate(steps, start=1)
+            f"Step {index}: {step}"
+            for index, step in enumerate(steps, start=1)
         )
     else:
         learner_response = "The learner has not shown any working."
@@ -147,12 +171,18 @@ def build_case_input(case: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _get_json(base_url: str, endpoint: str, timeout: float) -> dict[str, Any]:
+def _get_json(
+    base_url: str, endpoint: str, timeout: float
+) -> dict[str, Any]:
     request = Request(base_url.rstrip("/") + endpoint)
     with urlopen(request, timeout=timeout) as response:
         payload = json.loads(response.read().decode("utf-8"))
+
     if not isinstance(payload, dict):
-        raise RuntimeError(f"Ollama {endpoint} response must be a JSON object.")
+        raise RuntimeError(
+            f"Ollama {endpoint} response must be a JSON object."
+        )
+
     return payload
 
 
@@ -165,7 +195,8 @@ def get_ollama_metadata(
         tags_payload = _get_json(base_url, "/api/tags", timeout)
     except (URLError, TimeoutError, json.JSONDecodeError) as exc:
         raise RuntimeError(
-            "Cannot retrieve Ollama version/model metadata. Start the local Ollama service and retry."
+            "Cannot retrieve Ollama version/model metadata. "
+            "Start the local Ollama service and retry."
         ) from exc
 
     models = tags_payload.get("models", [])
@@ -174,10 +205,12 @@ def get_ollama_metadata(
         if isinstance(item, dict)
         and model in {item.get("name"), item.get("model")}
     ]
+
     if not matches:
         available = sorted(
             item.get("name", item.get("model", "unknown"))
-            for item in models if isinstance(item, dict)
+            for item in models
+            if isinstance(item, dict)
         )
         raise RuntimeError(
             f"Model tag '{model}' is not installed in Ollama. "
@@ -186,6 +219,7 @@ def get_ollama_metadata(
 
     selected = matches[0]
     details = selected.get("details")
+
     return {
         "server_version": version_payload.get("version"),
         "model": {
@@ -203,16 +237,28 @@ def get_ollama_metadata(
 def get_code_provenance() -> dict[str, Any]:
     """Capture the checkout commit and whether tracked/untracked files are dirty."""
     repository_root = REPOSITORY_ROOT
+
     try:
         commit = subprocess.run(
             ["git", "-C", str(repository_root), "rev-parse", "HEAD"],
-            check=True, capture_output=True, text=True, timeout=5,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=5,
         ).stdout.strip()
+
         status = subprocess.run(
             ["git", "-C", str(repository_root), "status", "--porcelain"],
-            check=True, capture_output=True, text=True, timeout=5,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=5,
         ).stdout
-        return {"commit": commit, "working_tree_dirty": bool(status.strip())}
+
+        return {
+            "commit": commit,
+            "working_tree_dirty": bool(status.strip()),
+        }
     except (OSError, subprocess.SubprocessError):
         return {"commit": None, "working_tree_dirty": None}
 
@@ -220,11 +266,13 @@ def get_code_provenance() -> dict[str, Any]:
 def get_package_versions() -> dict[str, str | None]:
     """Capture relevant installed package versions without requiring optional packages."""
     versions: dict[str, str | None] = {}
+
     for package in ("noggimigo", "ollama", "numpy", "pydantic"):
         try:
             versions[package] = importlib.metadata.version(package)
         except importlib.metadata.PackageNotFoundError:
             versions[package] = None
+
     return versions
 
 
@@ -233,13 +281,19 @@ def run_case(
 ) -> dict[str, Any]:
     """Run one case and retain exact model inputs and unmodified API response."""
     inputs = build_case_input(case)
+
     model_inputs = {
         key: inputs[key]
         for key in (
-            "prompt", "learner_response", "subject", "level",
-            "lesson_context", "deterministic_feedback",
+            "prompt",
+            "learner_response",
+            "subject",
+            "level",
+            "lesson_context",
+            "deterministic_feedback",
         )
     }
+
     started = time.perf_counter()
     result = tutor.generate_with_raw_response(
         inputs["prompt"],
@@ -277,6 +331,12 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=60.0)
     parser.add_argument("--max-new-tokens", type=int, default=96)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument(
+        "--case-id",
+        type=str,
+        default=None,
+        help="Run exactly one dataset case by its example_id.",
+    )
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
 
@@ -286,6 +346,10 @@ def main() -> int:
         parser.error("--max-new-tokens must be positive")
     if args.limit is not None and args.limit <= 0:
         parser.error("--limit must be positive")
+    if args.case_id is not None and not args.case_id.strip():
+        parser.error("--case-id cannot be empty")
+    if args.case_id is not None and args.limit is not None:
+        parser.error("--case-id and --limit cannot be used together")
 
     try:
         cases, dataset_bytes = fetch_dataset(
@@ -294,6 +358,7 @@ def main() -> int:
         ollama_metadata = get_ollama_metadata(
             args.base_url, args.model, timeout=min(args.timeout, 10.0)
         )
+
         # Import only after dataset and local-runtime preflight succeed.
         from noggimigo.ollama_provider import OllamaLocalTutor
 
@@ -304,10 +369,24 @@ def main() -> int:
             max_new_tokens=args.max_new_tokens,
         )
     except Exception as exc:
-        print(f"Preflight failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+        print(
+            f"Preflight failed: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
         return 2
 
-    if args.limit is not None:
+    if args.case_id is not None:
+        cases = [
+            case for case in cases
+            if case["example_id"] == args.case_id
+        ]
+        if not cases:
+            print(
+                f"Case ID '{args.case_id}' was not found in the dataset.",
+                file=sys.stderr,
+            )
+            return 2
+    elif args.limit is not None:
         cases = cases[: args.limit]
 
     case_inputs = [build_case_input(case) for case in cases]
@@ -317,8 +396,12 @@ def main() -> int:
             "input_sha256": canonical_json_sha256({
                 key: item[key]
                 for key in (
-                    "prompt", "learner_response", "subject", "level",
-                    "lesson_context", "deterministic_feedback",
+                    "prompt",
+                    "learner_response",
+                    "subject",
+                    "level",
+                    "lesson_context",
+                    "deterministic_feedback",
                 )
             }),
         }
@@ -326,10 +409,14 @@ def main() -> int:
     ]
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    output_path = args.output or Path("outputs") / f"radiant-001-{timestamp}.jsonl"
+    output_path = (
+        args.output
+        or Path("outputs") / f"radiant-001-{timestamp}.jsonl"
+    )
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     rows: list[dict[str, Any]] = []
+
     for index, case in enumerate(cases, start=1):
         try:
             row = run_case(case, tutor, args.model)
@@ -341,19 +428,34 @@ def main() -> int:
                 "status": "error",
                 "error_type": type(exc).__name__,
             }
+
         rows.append(row)
-        print(f"[{index}/{len(cases)}] {case['example_id']}: {row['status']}")
+        print(
+            f"[{index}/{len(cases)}] "
+            f"{case['example_id']}: {row['status']}"
+        )
 
     output_path.write_text(
-        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+        "".join(
+            json.dumps(row, ensure_ascii=False) + "\n"
+            for row in rows
+        ),
         encoding="utf-8",
     )
+
     latencies = [
-        row["latency_seconds"] for row in rows if row["status"] == "generated"
+        row["latency_seconds"]
+        for row in rows
+        if row["status"] == "generated"
     ]
+
     summary = {
         "created_at": datetime.now(timezone.utc).isoformat(),
         "experiment": "RADIANT-001",
+        "selection": {
+            "case_id": args.case_id,
+            "limit": args.limit,
+        },
         "dataset": {
             "url": args.dataset_url,
             "sha256": sha256_bytes(dataset_bytes),
@@ -381,9 +483,15 @@ def main() -> int:
             "platform": platform.platform(),
             "package_versions": get_package_versions(),
         },
-        "generated": sum(row["status"] == "generated" for row in rows),
-        "errors": sum(row["status"] == "error" for row in rows),
-        "median_latency_seconds": statistics.median(latencies) if latencies else None,
+        "generated": sum(
+            row["status"] == "generated" for row in rows
+        ),
+        "errors": sum(
+            row["status"] == "error" for row in rows
+        ),
+        "median_latency_seconds": (
+            statistics.median(latencies) if latencies else None
+        ),
         "outputs": str(output_path),
         "automatic_quality_score": None,
         "note": (
@@ -394,8 +502,13 @@ def main() -> int:
             "the exact bytes and serialized inputs used in this run."
         ),
     }
+
     summary_path = output_path.with_suffix(".summary.json")
-    summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    summary_path.write_text(
+        json.dumps(summary, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
     print(json.dumps(summary, indent=2))
     return 0 if summary["errors"] == 0 else 1
 
