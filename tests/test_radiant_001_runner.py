@@ -73,3 +73,13 @@ def test_ollama_metadata_rejects_missing_model(monkeypatch):
         assert "not installed" in str(exc)
     else:
         raise AssertionError("missing model must fail preflight")
+
+
+
+def test_runner_adds_repository_root_to_import_path(monkeypatch):
+    root = str(run.REPOSITORY_ROOT)
+    monkeypatch.setattr(run.sys, "path", [entry for entry in run.sys.path if entry != root])
+
+    run.ensure_repository_root_on_path()
+
+    assert run.sys.path[0] == root
