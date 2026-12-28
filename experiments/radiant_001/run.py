@@ -21,6 +21,20 @@ from typing import Any
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+
+
+def ensure_repository_root_on_path() -> None:
+    """Make the local package importable when this file is run by path."""
+    root = str(REPOSITORY_ROOT)
+    if root not in sys.path:
+        sys.path.insert(0, root)
+
+
+# Running the script by path sets sys.path[0] to its experiment directory.
+# Add the repository root so the local noggimigo package remains importable.
+ensure_repository_root_on_path()
+
 DATASET_URL = (
     "https://huggingface.co/datasets/Noggin-Labs/RADIANT-Reasoning/"
     "resolve/c6406fd7984fd5cb325591ee8d72adc10839dff8/"
@@ -188,7 +202,7 @@ def get_ollama_metadata(
 
 def get_code_provenance() -> dict[str, Any]:
     """Capture the checkout commit and whether tracked/untracked files are dirty."""
-    repository_root = Path(__file__).resolve().parents[2]
+    repository_root = REPOSITORY_ROOT
     try:
         commit = subprocess.run(
             ["git", "-C", str(repository_root), "rev-parse", "HEAD"],
