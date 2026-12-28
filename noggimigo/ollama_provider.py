@@ -1,3 +1,4 @@
+
 """Optional local Ollama adapter for Noggimigo.
 
 The model proposes wording only. Deterministic verification and pedagogy
@@ -17,7 +18,7 @@ DEFAULT_TIMEOUT = 60.0
 
 
 class OllamaLocalTutor:
-    """Generate a structured tutoring suggestion through Ollama's local API."""
+    """Generate structured tutoring suggestions through Ollama."""
 
     def __init__(
         self,
@@ -61,7 +62,28 @@ class OllamaLocalTutor:
         lesson_context: Optional[dict[str, Any]] = None,
         deterministic_feedback: Optional[str] = None,
     ) -> dict[str, Any]:
-        """Return one parsed candidate; network and parse failures propagate."""
+        """Return the parsed suggestion, preserving the original interface."""
+        result = self.generate_with_raw_response(
+            prompt,
+            learner_response,
+            subject=subject,
+            level=level,
+            lesson_context=lesson_context,
+            deterministic_feedback=deterministic_feedback,
+        )
+        return result["suggestion"]
+
+    def generate_with_raw_response(
+        self,
+        prompt: str,
+        learner_response: str,
+        *,
+        subject: str = "mathematics",
+        level: str = "unspecified",
+        lesson_context: Optional[dict[str, Any]] = None,
+        deterministic_feedback: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Return the parsed suggestion and original Ollama API response."""
 
         messages = build_messages(
             prompt,
@@ -107,4 +129,8 @@ class OllamaLocalTutor:
         if not isinstance(content, str):
             raise RuntimeError("Ollama API response did not contain message content.")
 
-        return parse_model_output(content)
+        return {
+            "suggestion": parse_model_output(content),
+            "raw_response": response_data,
+            "raw_content": content,
+        }
