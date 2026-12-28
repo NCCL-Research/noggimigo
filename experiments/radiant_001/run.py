@@ -1,4 +1,4 @@
-""""Run Noggimigo's Socratic tutor against the RADIANT-Reasoning v0.2 draft.
+"""Run Noggimigo's Socratic tutor against the RADIANT-Reasoning v0.2 draft.
 
 This experiment evaluates learner-facing tutoring behavior, not diagnostic accuracy.
 Reference labels and rationales are deliberately never sent to the model.
@@ -73,17 +73,17 @@ def build_case_input(case: dict[str, Any]) -> dict[str, Any]:
     explanation = case.get("student_explanation")
 
     if steps:
-        learner_response = "\\n".join(
+        learner_response = "\n".join(
             f"Step {index}: {step}" for index, step in enumerate(steps, start=1)
         )
     else:
         learner_response = "The learner has not shown any working."
 
     if explanation:
-        learner_response += "\\nLearner explanation: " + explanation.strip()
+        learner_response += "\nLearner explanation: " + explanation.strip()
 
     prompt = (
-        f"Problem: {problem}\\n"
+        f"Problem: {problem}\n"
         "Please respond to the learner's current work with one concise Socratic next move. "
         "Do not provide the final answer or a worked solution. Refer only to evidence visible "
         "in the learner's response. If the work does not reveal the learner's process, ask a "
@@ -213,7 +213,7 @@ def main() -> int:
         print(f"[{index}/{len(cases)}] {case['example_id']}: {row['status']}")
 
     output_path.write_text(
-        "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
         encoding="utf-8",
     )
     latencies = [
@@ -238,7 +238,7 @@ def main() -> int:
         ),
     }
     summary_path = output_path.with_suffix(".summary.json")
-    summary_path.write_text(json.dumps(summary, indent=2) + "\\n", encoding="utf-8")
+    summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
     return 0 if summary["errors"] == 0 else 1
 
