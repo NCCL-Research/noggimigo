@@ -43,17 +43,29 @@ def test_build_case_input_does_not_invent_work_when_none_is_shown():
 
 
 def test_run_case_calls_noggimigo_tutor_and_preserves_structured_output():
+    raw_response = {
+        "model": "noggimigo:latest",
+        "message": {"role": "assistant", "content": "{\"student_facing_message\": \"What made you choose that step?\", \"pedagogical_action\": \"ASK_GUIDING_QUESTION\", \"misconception_candidates\": [], \"requires_verification\": false}"},
+        "done": True,
+        "prompt_eval_count": 111,
+        "eval_count": 23,
+    }
+
     class FakeTutor:
         def __init__(self):
             self.call = None
 
-        def generate(self, prompt, learner_response, **kwargs):
+        def generate_with_raw_response(self, prompt, learner_response, **kwargs):
             self.call = (prompt, learner_response, kwargs)
             return {
-                "student_facing_message": "What made you choose that step?",
-                "pedagogical_action": "ASK_GUIDING_QUESTION",
-                "misconception_candidates": [],
-                "requires_verification": False,
+                "suggestion": {
+                    "student_facing_message": "What made you choose that step?",
+                    "pedagogical_action": "ASK_GUIDING_QUESTION",
+                    "misconception_candidates": [],
+                    "requires_verification": False,
+                },
+                "raw_content": raw_response["message"]["content"],
+                "raw_response": raw_response,
             }
 
     tutor = FakeTutor()
@@ -63,4 +75,6 @@ def test_run_case_calls_noggimigo_tutor_and_preserves_structured_output():
     assert row["model"] == "noggimigo:latest"
     assert row["student_facing_message"] == "What made you choose that step?"
     assert row["pedagogical_action"] == "ASK_GUIDING_QUESTION"
+    assert row["raw_content"] == raw_response["message"]["content"]
+    assert row["raw_response"] == raw_response
     assert tutor.call[2]["deterministic_feedback"] is None
