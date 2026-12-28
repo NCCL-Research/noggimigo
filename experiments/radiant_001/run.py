@@ -6,9 +6,13 @@ Reference labels and rationales are deliberately never sent to the model.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import importlib.metadata
 import json
 import os
+import platform
 import statistics
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -25,17 +29,28 @@ DATASET_URL = (
 PROMPT_VERSION = "radiant-001-socratic-v1"
 DEFAULT_MODEL = "noggimigo:latest"
 DEFAULT_BASE_URL = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+TEMPERATURE = 0
 
 
-def load_cases(url: str = DATASET_URL, timeout: float = 30.0) -> list[dict[str, Any]]:
-    """Fetch the pinned synthetic dataset and validate only the fields we consume."""
-    request = Request(url, headers={"User-Agent": "Noggimigo-RADIANT-001/1.0"})
-    with urlopen(request, timeout=timeout) as response:
-        payload = response.read().decode("utf-8")
+def sha256_bytes(payload: bytes) -> str:
+    """Return the SHA-256 digest of exact bytes."""
+    return hashlib.sha256(payload).hexdigest()
 
+
+def canonical_json_sha256(value: Any) -> str:
+    """Hash a JSON-compatible value using a stable serialization."""
+    payload = json.dumps(
+        value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    return sha256_bytes(payload)
+
+
+def parse_dataset(payload: bytes) -> list[dict[str, Any]]:
+    """Parse and validate the fields consumed by this experiment."""
+    text = payload.decode("utf-8")
     cases: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for line_number, line in enumerate(payload.splitlines(), start=1):
+    for line_number, line in enumerate(text.splitlines(), start=1):
         if not line.strip():
             continue
         try:
@@ -62,6 +77,20 @@ def load_cases(url: str = DATASET_URL, timeout: float = 30.0) -> list[dict[str, 
 
     if not cases:
         raise ValueError("The dataset contained no cases")
+    return cases
+
+
+def fetch_dataset(url: str = DATASET_URL, timeout: float = 30.0) -> tuple[list[dict[str, Any]], bytes]:
+    """Fetch the exact dataset bytes and return parsed cases plus those bytes."""
+    request = Request(url, headers={"User-Agent": "Noggimigo-RADIANT-001/1.0"})
+    with urlopen(request, timeout=timeout) as response:
+        payload = response.read()
+    return parse_dataset(payload), payload
+
+
+def load_cases(url: str = DATASET_URL, timeout: float = 30.0) -> list[dict[str, Any]]:
+    """Backward-compatible dataset loader."""
+    cases, _ = fetch_dataset(url, timeout)
     return cases
 
 
@@ -104,37 +133,99 @@ def build_case_input(case: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def check_ollama_model(
+def _get_json(base_url: str, endpoint: str, timeout: float) -> dict[str, Any]:
+    request = Request(base_url.rstrip("/") + endpoint)
+    with urlopen(request, timeout=timeout) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    if not isinstance(payload, dict):
+        raise RuntimeError(f"Ollama {endpoint} response must be a JSON object.")
+    return payload
+
+
+def get_ollama_metadata(
     base_url: str, model: str, timeout: float = 10.0
-) -> None:
-    """Fail once, early, if Ollama is unreachable or the requested tag is absent."""
-    request = Request(base_url.rstrip("/") + "/api/tags")
+) -> dict[str, Any]:
+    """Verify the exact installed model and capture server/model provenance."""
     try:
-        with urlopen(request, timeout=timeout) as response:
-            payload = json.loads(response.read().decode("utf-8"))
+        version_payload = _get_json(base_url, "/api/version", timeout)
+        tags_payload = _get_json(base_url, "/api/tags", timeout)
     except (URLError, TimeoutError, json.JSONDecodeError) as exc:
         raise RuntimeError(
-            "Cannot reach Ollama. Start the local Ollama service and retry."
+            "Cannot retrieve Ollama version/model metadata. Start the local Ollama service and retry."
         ) from exc
 
-    models = payload.get("models", []) if isinstance(payload, dict) else []
-    names = {
-        item.get("name")
-        for item in models
-        if isinstance(item, dict) and isinstance(item.get("name"), str)
-    }
-    if model not in names:
-        available = ", ".join(sorted(names)) or "none"
-        raise RuntimeError(
-            f"Model tag '{model}' is not installed in Ollama. Available tags: {available}"
+    models = tags_payload.get("models", [])
+    matches = [
+        item for item in models
+        if isinstance(item, dict)
+        and model in {item.get("name"), item.get("model")}
+    ]
+    if not matches:
+        available = sorted(
+            item.get("name", item.get("model", "unknown"))
+            for item in models if isinstance(item, dict)
         )
+        raise RuntimeError(
+            f"Model tag '{model}' is not installed in Ollama. "
+            f"Available tags: {', '.join(available) or 'none'}"
+        )
+
+    selected = matches[0]
+    details = selected.get("details")
+    return {
+        "server_version": version_payload.get("version"),
+        "model": {
+            "requested_tag": model,
+            "name": selected.get("name"),
+            "model": selected.get("model"),
+            "digest": selected.get("digest"),
+            "size_bytes": selected.get("size"),
+            "modified_at": selected.get("modified_at"),
+            "details": details if isinstance(details, dict) else {},
+        },
+    }
+
+
+def get_code_provenance() -> dict[str, Any]:
+    """Capture the checkout commit and whether tracked/untracked files are dirty."""
+    repository_root = Path(__file__).resolve().parents[2]
+    try:
+        commit = subprocess.run(
+            ["git", "-C", str(repository_root), "rev-parse", "HEAD"],
+            check=True, capture_output=True, text=True, timeout=5,
+        ).stdout.strip()
+        status = subprocess.run(
+            ["git", "-C", str(repository_root), "status", "--porcelain"],
+            check=True, capture_output=True, text=True, timeout=5,
+        ).stdout
+        return {"commit": commit, "working_tree_dirty": bool(status.strip())}
+    except (OSError, subprocess.SubprocessError):
+        return {"commit": None, "working_tree_dirty": None}
+
+
+def get_package_versions() -> dict[str, str | None]:
+    """Capture relevant installed package versions without requiring optional packages."""
+    versions: dict[str, str | None] = {}
+    for package in ("noggimigo", "ollama", "numpy", "pydantic"):
+        try:
+            versions[package] = importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError:
+            versions[package] = None
+    return versions
 
 
 def run_case(
     case: dict[str, Any], tutor: Any, model: str
 ) -> dict[str, Any]:
-    """Run one case and retain the unmodified Ollama response for audit."""
+    """Run one case and retain exact model inputs and unmodified API response."""
     inputs = build_case_input(case)
+    model_inputs = {
+        key: inputs[key]
+        for key in (
+            "prompt", "learner_response", "subject", "level",
+            "lesson_context", "deterministic_feedback",
+        )
+    }
     started = time.perf_counter()
     result = tutor.generate_with_raw_response(
         inputs["prompt"],
@@ -151,6 +242,8 @@ def run_case(
         "case_id": inputs["case_id"],
         "model": model,
         "prompt_version": PROMPT_VERSION,
+        "input_sha256": canonical_json_sha256(model_inputs),
+        "model_input": model_inputs,
         "status": "generated",
         "latency_seconds": round(latency, 4),
         "student_facing_message": suggestion["student_facing_message"],
@@ -168,23 +261,33 @@ def main() -> int:
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
     parser.add_argument("--dataset-url", default=DATASET_URL)
     parser.add_argument("--timeout", type=float, default=60.0)
+    parser.add_argument("--max-new-tokens", type=int, default=96)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
 
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
+    if args.max_new_tokens <= 0:
+        parser.error("--max-new-tokens must be positive")
     if args.limit is not None and args.limit <= 0:
         parser.error("--limit must be positive")
 
     try:
-        cases = load_cases(args.dataset_url, timeout=min(args.timeout, 30.0))
-        check_ollama_model(args.base_url, args.model)
+        cases, dataset_bytes = fetch_dataset(
+            args.dataset_url, timeout=min(args.timeout, 30.0)
+        )
+        ollama_metadata = get_ollama_metadata(
+            args.base_url, args.model, timeout=min(args.timeout, 10.0)
+        )
         # Import only after dataset and local-runtime preflight succeed.
         from noggimigo.ollama_provider import OllamaLocalTutor
 
         tutor = OllamaLocalTutor(
-            model=args.model, base_url=args.base_url, timeout=args.timeout
+            model=args.model,
+            base_url=args.base_url,
+            timeout=args.timeout,
+            max_new_tokens=args.max_new_tokens,
         )
     except Exception as exc:
         print(f"Preflight failed: {type(exc).__name__}: {exc}", file=sys.stderr)
@@ -192,6 +295,21 @@ def main() -> int:
 
     if args.limit is not None:
         cases = cases[: args.limit]
+
+    case_inputs = [build_case_input(case) for case in cases]
+    input_manifest = [
+        {
+            "case_id": item["case_id"],
+            "input_sha256": canonical_json_sha256({
+                key: item[key]
+                for key in (
+                    "prompt", "learner_response", "subject", "level",
+                    "lesson_context", "deterministic_feedback",
+                )
+            }),
+        }
+        for item in case_inputs
+    ]
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output_path = args.output or Path("outputs") / f"radiant-001-{timestamp}.jsonl"
@@ -221,10 +339,34 @@ def main() -> int:
     ]
     summary = {
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "dataset_url": args.dataset_url,
-        "dataset_n": len(cases),
-        "model": args.model,
-        "prompt_version": PROMPT_VERSION,
+        "experiment": "RADIANT-001",
+        "dataset": {
+            "url": args.dataset_url,
+            "sha256": sha256_bytes(dataset_bytes),
+            "source_record_count": len(parse_dataset(dataset_bytes)),
+            "evaluated_record_count": len(cases),
+            "case_ids": [case["example_id"] for case in cases],
+        },
+        "prompt": {
+            "version": PROMPT_VERSION,
+            "input_manifest_sha256": canonical_json_sha256(input_manifest),
+            "input_manifest": input_manifest,
+        },
+        "model_runtime": ollama_metadata,
+        "generation": {
+            "temperature": TEMPERATURE,
+            "max_new_tokens": args.max_new_tokens,
+            "stream": False,
+            "format": "json",
+            "timeout_seconds": args.timeout,
+        },
+        "code": get_code_provenance(),
+        "environment": {
+            "python_version": sys.version,
+            "python_implementation": platform.python_implementation(),
+            "platform": platform.platform(),
+            "package_versions": get_package_versions(),
+        },
         "generated": sum(row["status"] == "generated" for row in rows),
         "errors": sum(row["status"] == "error" for row in rows),
         "median_latency_seconds": statistics.median(latencies) if latencies else None,
@@ -233,8 +375,9 @@ def main() -> int:
         "note": (
             "No diagnostic labels, rationales, or reference questions were sent to the model. "
             "Generated tutor turns require blinded human review; this run does not establish "
-            "diagnostic accuracy or educational effectiveness. Raw Ollama API responses are "
-            "retained in each generated JSONL row for provenance and audit."
+            "diagnostic accuracy or educational effectiveness. Exact model inputs and raw "
+            "Ollama API responses are retained for audit. Dataset and input hashes identify "
+            "the exact bytes and serialized inputs used in this run."
         ),
     }
     summary_path = output_path.with_suffix(".summary.json")
