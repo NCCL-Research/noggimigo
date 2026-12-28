@@ -83,6 +83,31 @@ def test_ollama_provider_rejects_invalid_configuration(kwargs):
         OllamaLocalTutor(**kwargs)
 
 
+def test_ollama_provider_preserves_raw_response():
+    captured = {}
+    api_response = {
+        "model": "noggimigo:latest",
+        "message": {
+            "role": "assistant",
+            "content": json.dumps(VALID_SUGGESTION),
+        },
+        "done": True,
+        "prompt_eval_count": 120,
+        "eval_count": 45,
+    }
+    tutor = OllamaLocalTutor(
+        model="noggimigo:latest",
+        opener=fake_opener_for(api_response, captured),
+    )
+
+    result = tutor.generate_with_raw_response("Prompt", "Response")
+
+    assert result["suggestion"] == VALID_SUGGESTION
+    assert result["raw_response"] == api_response
+    assert result["raw_content"] == api_response["message"]["content"]
+
+
+
 def test_ollama_provider_propagates_connection_errors():
     def broken_opener(request, *, timeout):
         raise TimeoutError("local service timed out")
